@@ -8989,11 +8989,14 @@ function eReset() {
 }
 
 function eKey(k) {
-  if (ES.state === 'idle') {
-    if (k === '*') { ES.state='pin'; ES.pin=''; ES.ced=''; _eRender(); _eTimeout(); }
-    return;
+  if (k === '*') {
+    /* ✱ siempre inicia nueva sesión — sin pasar por idle primero */
+    if (ES.timer) clearTimeout(ES.timer);
+    const st = document.getElementById('kiosk-status-emb');
+    if (st) { st.textContent=''; st.style.color=''; }
+    ES.state='pin'; ES.pin=''; ES.ced=''; _eRender(); _eTimeout(); return;
   }
-  if (k === '*') { eReset(); return; }
+  if (ES.state === 'idle') return;
   if (ES.state === 'pin') {
     if (k === '#') return;
     if (k === 'C') ES.pin = ES.pin.slice(0,-1);
@@ -9141,11 +9144,13 @@ function kioskKey(k) {
     if (k !== '*') return;
   }
 
-  if (KS.state === 'idle') {
-    if (k === '*') { KS.state = 'pin'; KS.pin = ''; KS.ced = ''; _kioskRender(); _kioskAutoTimeout(); }
-    return;
+  if (k === '*') {
+    /* ✱ siempre inicia nueva sesión — sin pasar por idle primero */
+    KS.state = 'pin'; KS.pin = ''; KS.ced = '';
+    if (KS.timer) clearTimeout(KS.timer);
+    _kioskRender(); _kioskAutoTimeout(); return;
   }
-  if (k === '*') { kioskReset(); return; }
+  if (KS.state === 'idle') return;
 
   if (KS.state === 'pin') {
     if (k === 'C') { KS.pin = KS.pin.slice(0,-1); }
