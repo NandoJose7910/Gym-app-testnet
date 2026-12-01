@@ -4370,6 +4370,17 @@ function _planCardHTML(plan, userId) {
         `<p style="color:var(--text-dim);padding:10px 0">${day.restType==='active'?'Actividad ligera (caminata, yoga, stretching)':'Recuperación completa'}</p>`}
       </div>
     </div>`).join('')}
+    ${plan.routineFile ? `
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <strong style="font-size:1.1rem">${plan.routineFile.type.startsWith('image/')?'🖼️':'📄'} Rutina adjunta:</strong>
+        <span style="color:var(--text-dim);font-size:1rem">${escH(plan.routineFile.name)}</span>
+      </div>
+      ${plan.routineFile.type.startsWith('image/') ?
+        `<img src="${plan.routineFile.data}" style="max-width:100%;border-radius:8px;cursor:pointer;max-height:400px;object-fit:contain" onclick="this.style.maxHeight=this.style.maxHeight?'':'none'" title="Click para expandir">` :
+        `<div style="border-radius:8px;overflow:hidden;border:1px solid var(--border)"><embed src="${plan.routineFile.data}" type="application/pdf" width="100%" style="height:420px;display:block"></div>`
+      }
+    </div>` : ''}
   </div>
 </div>`;
 }
@@ -4425,6 +4436,23 @@ function _buildPlanFormHTML(userId, plan) {
         <div class="field" style="max-width:140px">
           <label>Duración (semanas)</label>
           <input id="pf-weeks" type="number" min="1" max="52" value="${plan?plan.durationWeeks:8}">
+        </div>
+      </div>
+
+      <div class="form-row" style="margin-top:4px">
+        <div class="field" style="width:100%">
+          <label>Rutina adjunta — imagen o PDF (opcional)</label>
+          ${plan && plan.routineFile ? `
+          <div id="pf-cur-routine" style="display:flex;align-items:center;gap:10px;padding:9px 14px;background:var(--surface-mid);border-radius:8px;margin-bottom:8px">
+            <span style="font-size:1.3rem">${plan.routineFile.type.startsWith('image/')?'🖼️':'📄'}</span>
+            <span style="flex:1;font-size:1.1rem;color:var(--text-dim)">${escH(plan.routineFile.name)}</span>
+            <button type="button" class="btn btn-sm btn-outline" onclick="removeCurrentRoutine()">Quitar</button>
+          </div>` : ''}
+          <input type="file" id="pf-routine-file" accept="image/*,.pdf" onchange="previewRoutineFile(this)">
+          <div id="pf-routine-preview" style="margin-top:8px"></div>
+          <input type="hidden" id="pf-routine-data" value="${plan && plan.routineFile ? '__keep__' : ''}">
+          <input type="hidden" id="pf-routine-name" value="${plan && plan.routineFile ? escH(plan.routineFile.name) : ''}">
+          <input type="hidden" id="pf-routine-type" value="${plan && plan.routineFile ? escH(plan.routineFile.type) : ''}">
         </div>
       </div>
 
@@ -4555,10 +4583,25 @@ function savePlanForm(userId, planId) {
   });
 
   const plans = DB.plans();
+  // Routine file handling
+  let routineFile = null;
+  const rdData = document.getElementById('pf-routine-data');
+  if (rdData) {
+    const dv = rdData.value;
+    if (dv === '__remove__') {
+      routineFile = null;
+    } else if (dv && dv !== '__keep__') {
+      routineFile = { data: dv, name: document.getElementById('pf-routine-name').value, type: document.getElementById('pf-routine-type').value };
+    } else if (dv === '__keep__' && planId) {
+      const ex = plans.find(p=>p.id===planId);
+      routineFile = ex ? (ex.routineFile || null) : null;
+    }
+  }
+
   if (planId) {
     const idx = plans.findIndex(p=>p.id===planId);
     if (idx>=0) {
-      plans[idx] = { ...plans[idx], name, durationWeeks:weeks, days };
+      plans[idx] = { ...plans[idx], name, durationWeeks:weeks, days, routineFile };
       DB.setPlans(plans);
       toast('Plan actualizado ✅','ok');
     }
@@ -4567,7 +4610,7 @@ function savePlanForm(userId, planId) {
       id: uid(), userId, name, durationWeeks: weeks,
       createdAt: new Date().toISOString().slice(0,10),
       isActive: plans.filter(p=>p.userId===userId).length===0,
-      days
+      days, routineFile
     };
     plans.push(newPlan);
     DB.setPlans(plans);
@@ -4579,6 +4622,37 @@ function savePlanForm(userId, planId) {
 
 function closePlanModal() {
   const el = document.getElementById('train-modal');
+  if (el) el.remove();
+}
+
+function previewRoutineFile(inp) {
+  const file = inp.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    toast('Archivo demasiado grande (máx. 5MB)','warn');
+    inp.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = e.target.result;
+    document.getElementById('pf-routine-data').value = data;
+    document.getElementById('pf-routine-name').value = file.name;
+    document.getElementById('pf-routine-type').value = file.type;
+    const preview = document.getElementById('pf-routine-preview');
+    if (!preview) return;
+    if (file.type.startsWith('image/')) {
+      preview.innerHTML = `<img src="${data}" style="max-width:100%;max-height:200px;border-radius:8px;object-fit:contain;background:var(--surface-mid)">`;
+    } else {
+      preview.innerHTML = `<div style="padding:10px 14px;background:var(--surface-mid);border-radius:8px;display:flex;align-items:center;gap:10px">📄 <span>${escH(file.name)}</span> <span style="color:var(--text-dim)">(${(file.size/1024).toFixed(0)} KB)</span></div>`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeCurrentRoutine() {
+  document.getElementById('pf-routine-data').value = '__remove__';
+  const el = document.getElementById('pf-cur-routine');
   if (el) el.remove();
 }
 
@@ -6005,6 +6079,16 @@ ${todayDay ? `
 </div>` : ''}
 
 <h3 style="margin:0 0 12px">Plan completo — ${escH(active.name)}</h3>
+${active.routineFile ? `
+<div style="margin-bottom:16px;padding:14px 16px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius)">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+    <strong>${active.routineFile.type.startsWith('image/')?'🖼️':'📄'} Rutina: ${escH(active.routineFile.name)}</strong>
+  </div>
+  ${active.routineFile.type.startsWith('image/') ?
+    `<img src="${active.routineFile.data}" style="max-width:100%;border-radius:8px;cursor:pointer;max-height:400px;object-fit:contain" onclick="this.style.maxHeight=this.style.maxHeight?'':'none'" title="Click para expandir">` :
+    `<div style="border-radius:8px;overflow:hidden;border:1px solid var(--border)"><embed src="${active.routineFile.data}" type="application/pdf" width="100%" style="height:420px;display:block"></div>`
+  }
+</div>` : ''}
 ${active.days.map((day,i) => {
   const trainingDays = day.type==='training';
   return `
