@@ -1620,6 +1620,66 @@ tbody td {
 .survey-opt-multi:hover { border-color:var(--green); }
 .survey-opt-multi.ar-sel { border-color:var(--green); background:rgba(0,255,102,.07); }
 .survey-opt-multi input[type=checkbox] { accent-color:var(--green); width:16px; height:16px; flex-shrink:0; }
+
+/* ── KIOSK / TORNIQUETE ───────────────────────────────────────────────────── */
+#kiosk-overlay { position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif; }
+.kiosk-logo { font-size:clamp(48px,8vw,96px);letter-spacing:8px;color:#fff;margin-bottom:4px; }
+.kiosk-logo span { color:var(--green); }
+.kiosk-tagline { font-size:clamp(11px,1.5vw,16px);letter-spacing:.2em;color:#555;margin-bottom:40px;font-family:var(--font-body); }
+.kiosk-panel { background:#0d0d0d;border:1px solid #222;border-radius:20px;padding:36px 40px;width:min(400px,92vw);text-align:center; }
+.kiosk-row-label { font-size:12px;letter-spacing:.15em;color:#555;margin-bottom:6px;font-family:var(--font-body);text-align:left; }
+.kiosk-digits { font-size:36px;letter-spacing:12px;min-height:52px;border-bottom:2px solid #333;margin-bottom:20px;padding-bottom:4px;color:#fff;transition:border-color .2s; }
+.kiosk-digits.active { border-color:var(--green); }
+.kiosk-digits.error { border-color:#ff4444;animation:kiosk-shake .3s; }
+.kiosk-digits.ok { border-color:#00ff44; }
+@keyframes kiosk-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+.kiosk-keypad { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px; }
+.kiosk-key { background:#111;border:1px solid #222;border-radius:12px;font-size:28px;padding:16px 0;cursor:pointer;color:#fff;user-select:none;transition:background .1s,transform .1s;font-family:'Bebas Neue',sans-serif;letter-spacing:1px; }
+.kiosk-key:hover { background:#1a1a0d;border-color:rgba(255,184,0,.3); }
+.kiosk-key:active { transform:scale(.94);background:#222; }
+.kiosk-key.red { color:#ff4444; }
+.kiosk-key.green { color:var(--green); }
+.kiosk-hint { font-size:12px;color:#444;margin-top:16px;font-family:var(--font-body);letter-spacing:.03em; }
+.kiosk-status { font-size:14px;min-height:22px;margin-top:12px;font-family:var(--font-body); }
+
+/* ── WELCOME SCREEN ──────────────────────────────────────────────────────── */
+#kiosk-welcome { position:fixed;inset:0;z-index:10000;display:none;flex-direction:column;align-items:center;justify-content:center;background:#000;text-align:center;padding:24px;overflow:hidden; }
+#confetti-canvas { position:absolute;inset:0;pointer-events:none; }
+.wlc-avatar { width:90px;height:90px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 16px;box-shadow:0 0 40px rgba(255,184,0,.4);position:relative;z-index:1; }
+.wlc-name { font-family:'Bebas Neue',sans-serif;font-size:clamp(32px,6vw,64px);letter-spacing:4px;color:#fff;position:relative;z-index:1;margin-bottom:4px; }
+.wlc-sub { font-size:clamp(14px,2vw,18px);color:#888;position:relative;z-index:1;margin-bottom:24px; }
+.wlc-mem-card { background:#0d0d0d;border:1px solid #222;border-radius:16px;padding:16px 28px;min-width:260px;position:relative;z-index:1; }
+.wlc-mem-type { font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#555;margin-bottom:4px; }
+.wlc-mem-val { font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;color:var(--green); }
+.wlc-mem-extra { font-size:12px;color:#555;margin-top:4px; }
+.wlc-warning { background:rgba(255,165,0,.12);border:1px solid rgba(255,165,0,.4);border-radius:10px;padding:10px 18px;margin-top:14px;color:#ffaa00;font-size:14px;position:relative;z-index:1; }
+.wlc-bday { font-size:clamp(18px,3vw,28px);color:var(--green);margin-bottom:12px;position:relative;z-index:1;animation:pulse 1s infinite alternate; }
+@keyframes pulse { from{opacity:.7} to{opacity:1} }
+.wlc-timer { position:absolute;bottom:20px;right:24px;font-size:11px;color:#333;z-index:1; }
+
+/* ── REPORTE CIERRE CAJA ─────────────────────────────────────────────────── */
+.rpt-cards { display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px; }
+.rpt-card { background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center; }
+.rpt-card-lbl { font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-dim);margin-bottom:6px; }
+.rpt-card-val { font-size:28px;font-weight:700;color:var(--green); }
+.rpt-card-val.neutral { color:#fff; }
+.rpt-card-val.warn { color:#ffaa00; }
+.rpt-table { width:100%;border-collapse:collapse;font-size:.88rem; }
+.rpt-table th { text-align:left;padding:8px 12px;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);border-bottom:1px solid var(--border); }
+.rpt-table td { padding:10px 12px;border-bottom:1px solid #111; }
+@media print {
+  #sidebar,#topbar,#bnav,.btn { display:none!important; }
+  #view { margin:0!important;padding:0!important; }
+  body { background:#fff;color:#000; }
+  .rpt-card { border:1px solid #ccc;background:#fafafa; }
+  .rpt-table td,.rpt-table th { color:#000;border-color:#ddd; }
+}
+/* ── ACCESO VIEW ─────────────────────────────────────────────────────────── */
+.acceso-launch { display:flex;flex-direction:column;align-items:center;gap:24px;padding:40px 20px;text-align:center; }
+.acceso-launch .big-btn { font-size:22px;padding:20px 48px;border-radius:16px;font-family:'Bebas Neue',sans-serif;letter-spacing:2px; }
+.pin-table { width:100%;border-collapse:collapse;font-size:.88rem; }
+.pin-table th { text-align:left;padding:8px 12px;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);border-bottom:1px solid var(--border); }
+.pin-table td { padding:9px 12px;border-bottom:1px solid #111; }
 </style>
 </head>
 <body>
@@ -2234,8 +2294,10 @@ const ADMIN_NAV = [
   { label:'GESTIÓN', type:'group' },
   { view:'trainers',   icon:'🏋️', label:'Entrenadores' },
   { view:'mem-plans',  icon:'🎫', label:'Membresías' },
-  { view:'caja',       icon:'💰', label:'Caja' },
-  { view:'payments',   icon:'🔔', label:'Pagos', badge: true },
+  { view:'caja',         icon:'💰', label:'Caja' },
+  { view:'payments',     icon:'🔔', label:'Pagos', badge: true },
+  { view:'reporte-caja', icon:'📄', label:'Cierre de Caja' },
+  { view:'acceso',       icon:'🚪', label:'Torniquete / Acceso' },
 ];
 const MEMBER_NAV = [
   { view:'profile',      icon:'👤', label:'Mi Perfil' },
@@ -2342,6 +2404,8 @@ const VIEW_TITLES = {
   payments:         '🔔 Solicitudes de Pago',
   'trainer-dash':   '🏠 Panel Entrenador',
   'trainer-clients':'👥 Mis Clientes',
+  'reporte-caja':   '📄 Cierre de Caja',
+  'acceso':         '🚪 Control de Acceso',
 };
 
 function navigate(view, param) {
@@ -2394,6 +2458,8 @@ function navigate(view, param) {
     case 'trainers':         renderTrainers(v);              break;
     case 'mem-plans':        renderMemPlans(v);              break;
     case 'payments':         renderAdminPayments(v);         break;
+    case 'reporte-caja':     renderCierreReport(v);          break;
+    case 'acceso':           renderAcceso(v);                break;
     case 'trainer-dash':     renderTrainerDash(v);           break;
     case 'trainer-clients':  renderTrainerClients(v);        break;
     default:
@@ -3211,6 +3277,23 @@ function _memberFormHTML(u) {
     </div>
 
     <div class="fsec">
+      <div class="fsec-title">🔐 Acceso al Torniquete</div>
+      <div class="frow frow-2">
+        <div class="field">
+          <label>Apodo (pantalla de bienvenida)</label>
+          <input id="fm-apodo" value="${escH(u?.apodo||'')}" placeholder="Ej: Juancho, La Profe...">
+        </div>
+        <div class="field">
+          <label>PIN de acceso (4 dígitos)</label>
+          <input id="fm-pin" type="text" inputmode="numeric" maxlength="4"
+            value="${escH(u?.kiosk_pin||'')}" placeholder="4 dígitos — el miembro lo elige">
+        </div>
+      </div>
+      <p style="font-size:.75rem;color:var(--text-dim);margin:4px 0 0">
+        El torniquete pedirá: PIN de 4 dígitos + últimos 3 dígitos de cédula.
+      </p>
+    </div>
+    <div class="fsec">
       <div class="fsec-title">🩸 Tipo de Sangre</div>
       <div class="frow frow-2">
         <div class="field"><label>Tipo de sangre</label><select id="fm-sangre">
@@ -3280,6 +3363,8 @@ function saveMemberForm(isNew) {
     medications:    document.getElementById('fm-meds').value.trim(),
     hasSurgeries:   document.getElementById('fm-surgery').value === 'true',
     surgeriesDesc:  document.getElementById('fm-surgerydesc').value.trim(),
+    apodo:          document.getElementById('fm-apodo').value.trim() || null,
+    kiosk_pin:      document.getElementById('fm-pin').value.trim() || null,
     tipoSangre:     document.getElementById('fm-sangre').value || null,
     emergencia1:    { nombre: document.getElementById('fm-em1-nom').value.trim(), tel: document.getElementById('fm-em1-tel').value.trim() },
     emergencia2:    { nombre: document.getElementById('fm-em2-nom').value.trim(), tel: document.getElementById('fm-em2-tel').value.trim() },
@@ -8201,9 +8286,20 @@ function initApp() {
         PHIST_DEMO[u.id] ? Object.assign({}, u, { physicalHistory: PHIST_DEMO[u.id] }) : u
       );
       DB.setUsers([...existingUsers, ...withHist]);
-      /* Regenerar asistencia incluyendo nuevos usuarios */
       try { DB.setAtt(DEMO_ATT); } catch(e) {}
     }
+
+    /* ── PASO 7: Asignar PIN kiosk a usuarios demo sin PIN ────────────────── */
+    const DEMO_PINS = { u01:'1990',u02:'1995',u03:'1988',u04:'1981',u05:'2004',u06:'1988',u07:'1968',u08:'2007',u09:'1993',u10:'1959' };
+    const usersForPin = DB.users();
+    let pinDirty = false;
+    usersForPin.forEach((u,i) => {
+      if (!u.kiosk_pin && DEMO_PINS[u.id]) {
+        usersForPin[i] = Object.assign({}, u, { kiosk_pin: DEMO_PINS[u.id] });
+        pinDirty = true;
+      }
+    });
+    if (pinDirty) DB.setUsers(usersForPin);
 
   } catch (err) {
     /* ── FALLBACK DE EMERGENCIA ───────────────────────────────────────────────
@@ -8776,6 +8872,394 @@ function renderTrainerClients(v) {
 
 // Arrancar al cargar
 document.addEventListener('DOMContentLoaded', initApp);
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CONTROL DE ACCESO — TORNIQUETE KIOSK
+═══════════════════════════════════════════════════════════════════════════ */
+const KS = { state:'idle', pin:'', ced:'', badCount:0, timer:null, welcomeTimer:null };
+
+function renderAcceso(v) {
+  const users = DB.users().filter(u => u.kiosk_pin);
+  v.innerHTML = `
+  <div class="acceso-launch">
+    <div>
+      <div style="font-size:4rem;margin-bottom:8px">🚪</div>
+      <h2 style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:2px;margin:0 0 8px">Torniquete / Control de Acceso</h2>
+      <p style="color:var(--text-dim);font-size:.95rem;margin:0 0 24px">Abre la pantalla del torniquete en modo kiosk de pantalla completa.</p>
+      <button class="btn btn-green big-btn" onclick="openKiosk()">▶ Abrir Torniquete</button>
+    </div>
+    <div class="card" style="width:100%;max-width:600px">
+      <div class="card-title">🔐 PINs de miembros registrados</div>
+      <table class="pin-table">
+        <thead><tr><th>Nombre</th><th>Cédula</th><th>PIN</th><th>Sufijo cédula</th><th>Acceso</th></tr></thead>
+        <tbody>
+          ${users.map(u => {
+            const suf = u.cedula.slice(-3);
+            const mem = u.membership;
+            const ok  = mem?.status === 'active';
+            return `<tr>
+              <td>${escH(u.name)}</td>
+              <td>${escH(u.cedula)}</td>
+              <td style="font-family:monospace;letter-spacing:4px;font-weight:700">${escH(u.kiosk_pin)}</td>
+              <td style="font-family:monospace;letter-spacing:4px">***${suf}</td>
+              <td>${ok ? '<span style="color:#00ff44">✓ Activo</span>' : '<span style="color:#ff4444">✗ Sin membresía</span>'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      <p style="font-size:.78rem;color:var(--text-dim);margin-top:12px">
+        En el torniquete: digitar <strong>PIN (4 dígitos)</strong> + <strong>últimos 3 dígitos de cédula</strong>. Presionar <strong>✱</strong> para iniciar, <strong>#</strong> para confirmar.
+      </p>
+    </div>
+  </div>`;
+}
+
+function openKiosk() {
+  document.getElementById('kiosk-overlay').style.display = 'flex';
+  kioskReset();
+  document.addEventListener('keydown', kioskPhysicalKey);
+}
+
+function closeKiosk() {
+  document.getElementById('kiosk-overlay').style.display = 'none';
+  document.getElementById('kiosk-welcome').style.display = 'none';
+  document.removeEventListener('keydown', kioskPhysicalKey);
+  if (KS.timer) clearTimeout(KS.timer);
+  if (KS.welcomeTimer) clearTimeout(KS.welcomeTimer);
+  stopConfetti();
+  kioskReset();
+}
+
+function kioskPhysicalKey(e) {
+  const k = e.key;
+  if (k >= '0' && k <= '9') kioskKey(k);
+  else if (k === '*') kioskKey('*');
+  else if (k === '#' || k === 'Enter') kioskKey('#');
+  else if (k === 'Backspace') kioskKey('C');
+  else if (k === 'Escape') closeKiosk();
+}
+
+function kioskReset() {
+  KS.state = 'idle'; KS.pin = ''; KS.ced = '';
+  _kioskRender();
+  if (KS.timer) clearTimeout(KS.timer);
+}
+
+function kioskKey(k) {
+  if (KS.state === 'idle') {
+    if (k === '*') { KS.state = 'pin'; KS.pin = ''; KS.ced = ''; _kioskRender(); _kioskAutoTimeout(); }
+    return;
+  }
+  if (k === '*') { kioskReset(); return; }
+
+  if (KS.state === 'pin') {
+    if (k === 'C') { KS.pin = KS.pin.slice(0,-1); }
+    else if (k === '#') { /* ignore until pin complete */ }
+    else if (KS.pin.length < 4) { KS.pin += k; }
+    if (KS.pin.length === 4) { KS.state = 'ced'; KS.ced = ''; }
+    _kioskRender(); _kioskAutoTimeout();
+    return;
+  }
+
+  if (KS.state === 'ced') {
+    if (k === 'C') { KS.ced = KS.ced.slice(0,-1); }
+    else if (k === '#') { kioskValidate(); return; }
+    else if (KS.ced.length < 3) { KS.ced += k; }
+    if (KS.ced.length === 3) { kioskValidate(); return; }
+    _kioskRender(); _kioskAutoTimeout();
+    return;
+  }
+}
+
+function _kioskRender() {
+  const pinEl  = document.getElementById('kd-pin');
+  const cedEl  = document.getElementById('kd-ced');
+  const hint   = document.getElementById('kiosk-hint');
+  if (!pinEl) return;
+
+  /* ── PIN display ── */
+  const pinFill  = '●'.repeat(KS.pin.length) + '·'.repeat(Math.max(0, 4 - KS.pin.length));
+  const cedFill  = '●'.repeat(KS.ced.length) + '·'.repeat(Math.max(0, 3 - KS.ced.length));
+  pinEl.textContent = KS.state === 'idle' ? '· · · ·' : pinFill;
+  cedEl.textContent = KS.state === 'ced'  ? cedFill   : (KS.state === 'idle' ? '· · ·' : '· · ·');
+
+  pinEl.className  = 'kiosk-digits' + (KS.state === 'pin' ? ' active' : '');
+  cedEl.className  = 'kiosk-digits' + (KS.state === 'ced' ? ' active' : '');
+  if (hint) hint.textContent = KS.state === 'idle' ? 'Presione ✱ para comenzar' : KS.state === 'pin' ? 'Ingrese su PIN de 4 dígitos' : 'Ingrese los últimos 3 dígitos de su cédula — # para confirmar';
+}
+
+function _kioskAutoTimeout() {
+  if (KS.timer) clearTimeout(KS.timer);
+  KS.timer = setTimeout(kioskReset, 15000); /* 15s sin actividad → reset */
+}
+
+function kioskValidate() {
+  if (KS.pin.length < 4 || KS.ced.length < 3) { _kioskShowErr('Código incompleto'); return; }
+  const users = DB.users();
+  const user  = users.find(u => u.kiosk_pin === KS.pin && u.cedula && u.cedula.slice(-3) === KS.ced);
+  if (!user) { _kioskShowErr('Código incorrecto'); return; }
+
+  /* Verificar membresía */
+  const mem = user.membership;
+  if (!mem || mem.status !== 'active') { _kioskShowErr(`Sin membresía activa — ${escH(user.name.split(' ')[0])}`); return; }
+
+  /* Registrar asistencia */
+  const att = DB.att();
+  att.push({ userId: user.id, date: today(), time: new Date().toTimeString().slice(0,5), source:'kiosk' });
+  DB.setAtt(att);
+
+  showKioskWelcome(user);
+}
+
+function _kioskShowErr(msg) {
+  const pinEl = document.getElementById('kd-pin');
+  const cedEl = document.getElementById('kd-ced');
+  if (pinEl) { pinEl.className = 'kiosk-digits error'; cedEl.className = 'kiosk-digits error'; }
+  const st = document.getElementById('kiosk-status');
+  if (st) { st.textContent = msg; st.style.color = '#ff4444'; }
+  KS.badCount++;
+  if (KS.timer) clearTimeout(KS.timer);
+  KS.timer = setTimeout(kioskReset, 3000);
+}
+
+function showKioskWelcome(user) {
+  document.getElementById('kiosk-overlay').style.display = 'none';
+  const wEl = document.getElementById('kiosk-welcome');
+  wEl.style.display = 'flex';
+
+  const mem   = user.membership;
+  const name  = user.apodo || user.name.split(' ').slice(0,2).join(' ');
+  const initials = (user.apodo || user.name).slice(0,1).toUpperCase();
+
+  /* Días/tickets restantes */
+  let memLine = '', memVal = '', memExtra = '', warnMsg = '';
+  if (mem.type === 'Tiquete 15 Entradas') {
+    const rem = (mem.entradasTotal||15) - (mem.entradasUsadas||0);
+    memLine = 'Entradas disponibles';
+    memVal  = `${rem} entradas`;
+    memExtra = `Válido hasta ${mem.endDate || '—'}`;
+    if (rem <= 3) warnMsg = `⚠️ Te quedan solo ${rem} entrada${rem===1?'':'s'}`;
+  } else {
+    const diff = mem.endDate ? Math.ceil((new Date(mem.endDate) - new Date(today())) / 86400000) : 0;
+    memLine = 'Días restantes';
+    memVal  = `${Math.max(0,diff)} días`;
+    memExtra = `${mem.type} · vence ${mem.endDate || '—'}`;
+    if (diff <= 3 && diff > 0) warnMsg = `⚠️ Tu membresía vence en ${diff} día${diff===1?'':'s'}`;
+    if (diff === 0) warnMsg = `⚠️ Tu membresía vence hoy`;
+  }
+
+  /* Cumpleaños */
+  const isBday = user.birthdate && user.birthdate.slice(5) === today().slice(5);
+  const bdayHtml = isBday ? `<div class="wlc-bday">🎂 ¡Feliz Cumpleaños ${name.split(' ')[0]}! 🎉</div>` : '';
+
+  wEl.innerHTML = `
+    <canvas id="confetti-canvas" style="position:absolute;inset:0;pointer-events:none"></canvas>
+    ${bdayHtml}
+    <div class="wlc-avatar">${initials}</div>
+    <div class="wlc-name">¡Bienvenido, ${escH(name)}!</div>
+    <div class="wlc-sub">${new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})}</div>
+    <div class="wlc-mem-card">
+      <div class="wlc-mem-type">${memLine}</div>
+      <div class="wlc-mem-val">${memVal}</div>
+      <div class="wlc-mem-extra">${memExtra}</div>
+    </div>
+    ${warnMsg ? `<div class="wlc-warning">${warnMsg}</div>` : ''}
+    <div class="wlc-timer" id="wlc-countdown">Cerrando en 8s</div>
+    <button onclick="closeKiosk()" style="position:absolute;top:16px;right:16px;background:transparent;border:1px solid #333;color:#555;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;">✕ Cerrar</button>`;
+
+  startConfetti(isBday);
+  let cd = 8;
+  const cdEl = () => document.getElementById('wlc-countdown');
+  KS.welcomeTimer = setInterval(() => {
+    cd--;
+    if (cdEl()) cdEl().textContent = `Cerrando en ${cd}s`;
+    if (cd <= 0) { clearInterval(KS.welcomeTimer); closeKiosk(); }
+  }, 1000);
+  kioskReset();
+}
+
+/* ── Confetti canvas ───────────────────────────────────────────────────────── */
+let _confettiRAF = null;
+function startConfetti(intense) {
+  const canvas = document.getElementById('confetti-canvas');
+  if (!canvas) return;
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const count = intense ? 200 : 100;
+  const colors = ['#FFB800','#ffffff','#ff4444','#00ff44','#4488ff','#ff88ff'];
+  const particles = Array.from({length:count}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height,
+    w: 6 + Math.random()*8, h: 4 + Math.random()*4,
+    color: colors[Math.floor(Math.random()*colors.length)],
+    rot: Math.random()*360, rotSpeed: (Math.random()-0.5)*6,
+    vy: 2 + Math.random()*4, vx: (Math.random()-0.5)*2
+  }));
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p => {
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+      p.y += p.vy; p.x += p.vx; p.rot += p.rotSpeed;
+      if (p.y > canvas.height) { p.y = -20; p.x = Math.random()*canvas.width; }
+    });
+    _confettiRAF = requestAnimationFrame(draw);
+  }
+  if (_confettiRAF) cancelAnimationFrame(_confettiRAF);
+  draw();
+}
+function stopConfetti() {
+  if (_confettiRAF) { cancelAnimationFrame(_confettiRAF); _confettiRAF = null; }
+  const c = document.getElementById('confetti-canvas');
+  if (c) c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   REPORTE CIERRE DE CAJA
+═══════════════════════════════════════════════════════════════════════════ */
+function renderCierreReport(v) {
+  const fechaHoy = today();
+  v.innerHTML = `
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <label style="font-size:.88rem;color:var(--text-dim)">Fecha del reporte:</label>
+    <input type="date" id="rpt-fecha" value="${fechaHoy}" onchange="actualizarReporte()"
+      style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:#fff;font-size:.9rem">
+    <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir / PDF</button>
+  </div>
+  <div id="rpt-body"></div>`;
+  _buildReport(fechaHoy);
+}
+
+function actualizarReporte() {
+  const fecha = document.getElementById('rpt-fecha')?.value;
+  if (fecha) _buildReport(fecha);
+}
+
+function _buildReport(fecha) {
+  const body = document.getElementById('rpt-body');
+  if (!body) return;
+
+  const pagos   = DB.payments().filter(p => p.fecha === fecha);
+  const aprobados = pagos.filter(p => p.estado === 'aprobado');
+  const pendientes = pagos.filter(p => p.estado === 'pendiente');
+  const rechazados = pagos.filter(p => p.estado === 'rechazado');
+  const totalCobrado = aprobados.reduce((s, p) => s + (p.monto || 0), 0);
+
+  /* Asistencia del día */
+  const att = DB.att().filter(a => a.date === fecha);
+
+  /* Agrupar por plan */
+  const porPlan = {};
+  aprobados.forEach(p => {
+    const k = p.plan || 'Sin especificar';
+    if (!porPlan[k]) porPlan[k] = { count:0, total:0 };
+    porPlan[k].count++;
+    porPlan[k].total += p.monto||0;
+  });
+
+  const fmt = n => new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:0}).format(n);
+  const dateLabel = new Date(fecha + 'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  body.innerHTML = `
+  <div style="margin-bottom:16px">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:#fff">Cierre de Caja — Energym</div>
+    <div style="font-size:.88rem;color:var(--text-dim);text-transform:capitalize">${dateLabel}</div>
+  </div>
+
+  <div class="rpt-cards">
+    <div class="rpt-card">
+      <div class="rpt-card-lbl">Total cobrado</div>
+      <div class="rpt-card-val">${fmt(totalCobrado)}</div>
+    </div>
+    <div class="rpt-card">
+      <div class="rpt-card-lbl">Pagos aprobados</div>
+      <div class="rpt-card-val neutral">${aprobados.length}</div>
+    </div>
+    <div class="rpt-card">
+      <div class="rpt-card-lbl">Pendientes</div>
+      <div class="rpt-card-val warn">${pendientes.length}</div>
+    </div>
+    <div class="rpt-card">
+      <div class="rpt-card-lbl">Asistencias</div>
+      <div class="rpt-card-val neutral">${att.length}</div>
+    </div>
+  </div>
+
+  ${Object.keys(porPlan).length > 0 ? `
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">Ingresos por plan</div>
+    <table class="rpt-table">
+      <thead><tr><th>Plan</th><th>Cantidad</th><th>Total</th></tr></thead>
+      <tbody>
+        ${Object.entries(porPlan).map(([k,d]) => `<tr><td>${escH(k)}</td><td>${d.count}</td><td style="color:var(--green);font-weight:600">${fmt(d.total)}</td></tr>`).join('')}
+        <tr style="border-top:1px solid var(--border)"><td><strong>TOTAL</strong></td><td><strong>${aprobados.length}</strong></td><td style="color:var(--green);font-weight:700">${fmt(totalCobrado)}</td></tr>
+      </tbody>
+    </table>
+  </div>` : ''}
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">Detalle de transacciones aprobadas ${aprobados.length === 0 ? '— ninguna este día' : ''}</div>
+    ${aprobados.length > 0 ? `<table class="rpt-table">
+      <thead><tr><th>Miembro</th><th>Plan</th><th>Monto</th><th>Hora</th></tr></thead>
+      <tbody>
+        ${aprobados.map(p => {
+          const u = DB.user(p.userId);
+          return `<tr><td>${escH(u?.name||p.userId)}</td><td>${escH(p.plan||'—')}</td><td style="color:var(--green);font-weight:600">${fmt(p.monto||0)}</td><td style="color:var(--text-dim)">${(p.timestamp||'').slice(11,16)||'—'}</td></tr>`;
+        }).join('')}
+      </tbody>
+    </table>` : '<p style="color:var(--text-dim);font-size:.88rem;padding:8px 0">No hay pagos aprobados para esta fecha.</p>'}
+  </div>
+
+  ${pendientes.length > 0 ? `<div class="card">
+    <div class="card-title" style="color:#ffaa00">⏳ Pagos pendientes de validar (${pendientes.length})</div>
+    <table class="rpt-table">
+      <thead><tr><th>Miembro</th><th>Plan</th><th>Monto solicitado</th></tr></thead>
+      <tbody>
+        ${pendientes.map(p => {
+          const u = DB.user(p.userId);
+          return `<tr><td>${escH(u?.name||p.userId)}</td><td>${escH(p.plan||'—')}</td><td style="color:#ffaa00">${fmt(p.monto||0)}</td></tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div>` : ''}`;
+}
+
+// Arrancar al cargar
+document.addEventListener('DOMContentLoaded', initApp);
 </script>
+
+<!-- ═══ KIOSK OVERLAY ════════════════════════════════════════════════════ -->
+<div id="kiosk-overlay" style="display:none">
+  <div class="kiosk-logo">ENERGY<span>M</span></div>
+  <div class="kiosk-tagline">DISCIPLINA · EXCUSAS · RESULTADOS</div>
+  <div class="kiosk-panel">
+    <div class="kiosk-row-label">PIN DE ACCESO</div>
+    <div class="kiosk-digits" id="kd-pin">· · · ·</div>
+    <div class="kiosk-row-label">ÚLTIMOS 3 DÍGITOS DE CÉDULA</div>
+    <div class="kiosk-digits" id="kd-ced">· · ·</div>
+    <div class="kiosk-keypad">
+      <div class="kiosk-key" onclick="kioskKey('1')">1</div>
+      <div class="kiosk-key" onclick="kioskKey('2')">2</div>
+      <div class="kiosk-key" onclick="kioskKey('3')">3</div>
+      <div class="kiosk-key" onclick="kioskKey('4')">4</div>
+      <div class="kiosk-key" onclick="kioskKey('5')">5</div>
+      <div class="kiosk-key" onclick="kioskKey('6')">6</div>
+      <div class="kiosk-key" onclick="kioskKey('7')">7</div>
+      <div class="kiosk-key" onclick="kioskKey('8')">8</div>
+      <div class="kiosk-key" onclick="kioskKey('9')">9</div>
+      <div class="kiosk-key red" onclick="kioskKey('*')">✱</div>
+      <div class="kiosk-key" onclick="kioskKey('0')">0</div>
+      <div class="kiosk-key green" onclick="kioskKey('#')">#</div>
+    </div>
+    <div class="kiosk-hint" id="kiosk-hint">Presione ✱ para comenzar</div>
+    <div class="kiosk-status" id="kiosk-status"></div>
+  </div>
+  <button onclick="closeKiosk()" style="position:absolute;top:16px;right:16px;background:transparent;border:1px solid #222;color:#444;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:12px;font-family:var(--font-body)">✕ Salir</button>
+</div>
+
+<!-- ═══ WELCOME SCREEN ═══════════════════════════════════════════════════ -->
+<div id="kiosk-welcome"></div>
+
 </body>
 </html>
