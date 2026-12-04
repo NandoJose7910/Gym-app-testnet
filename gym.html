@@ -990,6 +990,14 @@ tbody td {
   font-size:18px;
   flex-shrink:0;
 }
+.m-avatar img,.profile-avatar img,.profile-avatar-lg img,.user-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.glosario-fab{position:fixed;bottom:70px;right:max(16px,env(safe-area-inset-right,0px));z-index:400;background:var(--green);color:#000;border:none;border-radius:20px;padding:7px 13px;font-size:.78rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,204,85,.3)}
+.glosario-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+.glosario-box{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);max-width:600px;width:100%;max-height:85vh;overflow-y:auto;padding:24px}
+.glosario-row{display:grid;grid-template-columns:140px 1fr;gap:0 12px;padding:8px 0;border-bottom:1px solid var(--bg-card3);align-items:start}
+.glosario-row:last-child{border-bottom:none}
+.glosario-term{font-weight:700;color:var(--green);font-size:.88rem;padding-top:1px}
+.glosario-def{font-size:.88rem;color:var(--text)}
 .m-info { flex:1; min-width:0; }
 .m-name { font-weight:600; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .m-meta { font-size:16px; color:var(--gray); margin-top:2px; }
@@ -1898,6 +1906,10 @@ tbody td {
 <!-- TOAST CONTAINER -->
 <div id="toast-box"></div>
 
+<!-- GLOSARIO -->
+<button class="glosario-fab" onclick="showGlosario()" title="Glosario de términos fitness">📖 Glosario</button>
+<div id="glosario-modal-root"></div>
+
 <!-- ====================================================
      JAVASCRIPT — Parte 1: Base, Auth, Nav, Skeleton
 ==================================================== -->
@@ -2366,7 +2378,8 @@ function buildSidebar() {
   } else {
     const u = DB.user(S.uid);
     if (u) {
-      document.getElementById('s-avatar').textContent = initials(u.name);
+      const _sav = document.getElementById('s-avatar');
+      _sav.innerHTML = u.photo ? `<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : initials(u.name);
       document.getElementById('s-name').textContent   = u.name.split(' ').slice(0,2).join(' ');
       document.getElementById('s-role').textContent   = 'Miembro';
     }
@@ -2375,6 +2388,119 @@ function buildSidebar() {
 
 function toggleSidebar() {
   document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+function avatarHTML(u, cls, extraStyle) {
+  if (u && u.photo) return `<div class="${cls}" style="padding:0;overflow:hidden${extraStyle?';'+extraStyle:''}"><img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>`;
+  return `<div class="${cls}"${extraStyle?` style="${extraStyle}"`:''}>${u ? initials(u.name) : '?'}</div>`;
+}
+
+function uploadMyPhoto(inp) {
+  const file = inp.files[0];
+  if (!file) return;
+  if (file.size > 2*1024*1024) { toast('Imagen demasiado grande (máx. 2MB)','warn'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const u = DB.user(S.uid);
+    if (!u) return;
+    u.photo = e.target.result;
+    DB.saveUser(u);
+    toast('Foto actualizada ✅','ok');
+    navigate('profile');
+  };
+  reader.readAsDataURL(file);
+}
+
+function uploadMemberPhotoAdmin(userId) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2*1024*1024) { toast('Imagen demasiado grande (máx. 2MB)','warn'); return; }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const u = DB.user(userId);
+      if (!u) return;
+      u.photo = ev.target.result;
+      DB.saveUser(u);
+      toast('Foto actualizada ✅','ok');
+      navigate('member-detail', userId);
+    };
+    reader.readAsDataURL(file);
+  };
+  inp.click();
+}
+
+function previewNutriFile(inp) {
+  const file = inp.files[0];
+  if (!file) return;
+  if (file.size > 5*1024*1024) { toast('Archivo demasiado grande (máx. 5MB)','warn'); inp.value=''; return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = e.target.result;
+    document.getElementById('nf-nutri-data').value = data;
+    document.getElementById('nf-nutri-name').value = file.name;
+    document.getElementById('nf-nutri-type').value = file.type;
+    const preview = document.getElementById('nf-nutri-preview');
+    if (!preview) return;
+    if (file.type.startsWith('image/')) {
+      preview.innerHTML = `<img src="${data}" style="max-width:100%;max-height:200px;border-radius:8px;margin-top:6px">`;
+    } else {
+      preview.innerHTML = `<div style="display:flex;align-items:center;gap:8px;padding:8px;background:var(--bg-card3);border-radius:var(--radius);margin-top:6px;font-size:.9rem">📄 ${escH(file.name)} (${(file.size/1024).toFixed(0)} KB)</div>`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeCurrentNutriFile() {
+  document.getElementById('nf-nutri-data').value = '__remove__';
+  const el = document.getElementById('nf-cur-file');
+  if (el) el.remove();
+}
+
+function showGlosario() {
+  const terms = [
+    ['FC Reposo','Frecuencia Cardíaca en Reposo — latidos por minuto (lpm) en estado de reposo. Normal: 60–100 lpm; atletas: 40–60 lpm.'],
+    ['FC Máx','Frecuencia Cardíaca Máxima — estimada como 220 menos la edad. Define las zonas de entrenamiento.'],
+    ['TMB','Tasa Metabólica Basal — calorías que el cuerpo quema en reposo absoluto. Calculada con la fórmula Mifflin-St Jeor.'],
+    ['TDEE','Total Daily Energy Expenditure — calorías totales quemadas al día incluyendo actividad física.'],
+    ['IMC','Índice de Masa Corporal — peso (kg) ÷ talla² (m). Normal: 18.5–24.9.'],
+    ['% BF','Porcentaje de Grasa Corporal — proporción de grasa respecto al peso total.'],
+    ['LBM','Lean Body Mass — Masa corporal magra (peso total menos grasa).'],
+    ['RM (1RM)','Repetición Máxima — el peso máximo que puedes levantar en una sola repetición con buena técnica.'],
+    ['RIR','Reps In Reserve — repeticiones que te quedan antes del fallo. RIR 2 = terminas con 2 rep. en reserva.'],
+    ['RPE','Rate of Perceived Exertion — escala del 1 al 10 de esfuerzo percibido. RPE 8 ≈ RIR 2.'],
+    ['HIIT','High-Intensity Interval Training — entrenamiento de intervalos de alta intensidad alternando sprints y recuperación.'],
+    ['LISS','Low-Intensity Steady State — cardio de baja intensidad y larga duración (ej. caminar 45 min).'],
+    ['Déficit','Déficit calórico — consumir menos calorías de las que se gasta. Necesario para perder grasa.'],
+    ['Superávit','Superávit calórico — consumir más calorías de las que se gasta. Necesario para ganar músculo.'],
+    ['Proteína','Macronutriente estructural. 4 kcal/g. Recomendado: 1.6–2.2 g/kg de peso en atletas.'],
+    ['Carbohidratos','Macronutriente energético. 4 kcal/g. Principal combustible en ejercicio intenso.'],
+    ['Grasas','Macronutriente hormonal y energético. 9 kcal/g. Mínimo recomendado: 0.8 g/kg.'],
+    ['Hipertrofia','Crecimiento del tejido muscular por aumento del tamaño de las fibras musculares.'],
+    ['Atrofia','Pérdida de masa muscular por desuso, déficit calórico severo o enfermedad.'],
+    ['Volumen','Total de trabajo en entrenamiento: series × repeticiones × peso.'],
+    ['Deload','Semana de descarga — reducción del volumen/intensidad para facilitar la recuperación.'],
+    ['PR','Personal Record — marca personal. El mejor resultado que has logrado en un ejercicio.'],
+    ['Series','Número de bloques de repeticiones en un ejercicio. Ej: 3 series × 10 reps.'],
+    ['Rep','Repetición — una ejecución completa de un movimiento (ida y vuelta).'],
+  ];
+  document.getElementById('glosario-modal-root').innerHTML = `
+<div class="glosario-modal" id="glosario-modal" onclick="if(event.target.id==='glosario-modal')closeGlosario()">
+  <div class="glosario-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="margin:0;color:var(--green)">📖 Glosario de Términos</h3>
+      <button class="btn btn-sm btn-outline" onclick="closeGlosario()">✕ Cerrar</button>
+    </div>
+    ${terms.map(([t,d])=>`<div class="glosario-row"><span class="glosario-term">${t}</span><span class="glosario-def">${d}</span></div>`).join('')}
+  </div>
+</div>`;
+}
+
+function closeGlosario() {
+  const el = document.getElementById('glosario-modal');
+  if (el) el.remove();
 }
 
 function updateNavActive(view) {
@@ -2748,7 +2874,7 @@ function filterMembers() {
       const refU = u.referredBy ? DB.user(u.referredBy) : null;
       const trunk = (u.trunkBox || []).filter(t => !t.used).length;
       return `<div class="member-card" onclick="navigate('member-detail','${u.id}')">
-        <div class="m-avatar">${initials(u.name)}</div>
+        ${u.photo?`<div class="m-avatar" style="padding:0;overflow:hidden"><img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>`:`<div class="m-avatar">${initials(u.name)}</div>`}
         <div class="m-info">
           <div class="m-name">${escH(u.name)}</div>
           <div class="m-meta">CC: ${u.cedula}${u.phone ? ` • ${u.phone}` : ''}${age !== null ? ` • ${age} años` : ''}</div>
@@ -2784,7 +2910,12 @@ function renderMemberDetail(v, userId) {
 
   v.innerHTML = `
     <div class="profile-hero">
-      <div class="profile-avatar-lg">${initials(u.name)}</div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+        <div class="profile-avatar-lg" style="${u.photo?'padding:0;overflow:hidden':''}">
+          ${u.photo ? `<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : initials(u.name)}
+        </div>
+        ${S.role==='admin' ? `<button class="btn btn-sm btn-outline" style="font-size:.78rem;padding:2px 9px" onclick="uploadMemberPhotoAdmin('${userId}')">📷 Foto</button>` : ''}
+      </div>
       <div class="profile-info">
         <div class="profile-name">${escH(u.name)}</div>
         <div class="profile-sub">
@@ -4928,6 +5059,14 @@ function _nutriPlanCardHTML(plan, u) {
         </tbody>
       </table>
     </div>`:'' }
+    ${plan.nutriFile ? `
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><strong>${plan.nutriFile.type.startsWith('image/')?'🖼️':'📄'} Archivo adjunto:</strong><span style="font-size:.9rem;color:var(--text-dim)">${escH(plan.nutriFile.name)}</span></div>
+      ${plan.nutriFile.type.startsWith('image/') ?
+        `<img src="${plan.nutriFile.data}" style="max-width:100%;border-radius:8px;cursor:pointer;max-height:400px;object-fit:contain" onclick="this.style.maxHeight=this.style.maxHeight?'':'none'" title="Click para expandir">` :
+        `<div style="border-radius:8px;overflow:hidden;border:1px solid var(--border)"><embed src="${plan.nutriFile.data}" type="application/pdf" width="100%" style="height:420px;display:block"></div>`
+      }
+    </div>` : ''}
   </div>
 </div>`;
 }
@@ -5038,6 +5177,23 @@ function _buildNutriFormHTML(userId, plan, autoCal, autoPro, autoCarb, autoFat) 
           </tbody>
         </table>
         <button class="btn btn-sm btn-outline" style="margin-top:8px" onclick="addSuppRow()">+ Suplemento</button>
+      </div>
+
+      <!-- Archivo adjunto del plan -->
+      <h4 style="margin:20px 0 8px;color:var(--green)">Archivo adjunto (opcional)</h4>
+      <div class="field">
+        <label>Plan alimenticio — imagen o PDF (opcional)</label>
+        ${plan && plan.nutriFile ? `
+        <div id="nf-cur-file" style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg-card3);border-radius:var(--radius);margin-bottom:8px">
+          <span style="font-size:1.3rem">${plan.nutriFile.type.startsWith('image/')?'🖼️':'📄'}</span>
+          <span style="font-size:.9rem">${escH(plan.nutriFile.name)}</span>
+          <button class="btn btn-sm" style="margin-left:auto;padding:3px 10px;background:var(--red);color:#fff;border:none" onclick="removeCurrentNutriFile()">Quitar</button>
+        </div>` : ''}
+        <input type="file" id="nf-nutri-file" accept="image/*,.pdf" onchange="previewNutriFile(this)">
+        <div id="nf-nutri-preview"></div>
+        <input type="hidden" id="nf-nutri-data" value="${plan && plan.nutriFile ? '__keep__' : ''}">
+        <input type="hidden" id="nf-nutri-name" value="${plan && plan.nutriFile ? escH(plan.nutriFile.name) : ''}">
+        <input type="hidden" id="nf-nutri-type" value="${plan && plan.nutriFile ? escH(plan.nutriFile.type) : ''}">
       </div>
 
     </div>
@@ -5208,17 +5364,30 @@ function saveNutriForm(userId, planId) {
     schedule: tr.querySelector('.supp-sch').value.trim()
   })).filter(s=>s.name);
 
+  let nutriFile = null;
+  const nfData = document.getElementById('nf-nutri-data');
+  if (nfData) {
+    const dv = nfData.value;
+    if (dv === '__remove__') { nutriFile = null; }
+    else if (dv && dv !== '__keep__') {
+      nutriFile = { data: dv, name: document.getElementById('nf-nutri-name').value, type: document.getElementById('nf-nutri-type').value };
+    } else if (dv === '__keep__' && planId) {
+      const ex = DB.nutris().find(n=>n.id===planId);
+      nutriFile = ex ? (ex.nutriFile || null) : null;
+    }
+  }
+
   const nutris = DB.nutris();
   if (planId) {
     const idx = nutris.findIndex(n=>n.id===planId);
-    if (idx>=0) { nutris[idx]={...nutris[idx], name, calories, protein, carbs, fat, meals, supplements, specialNotes:notes}; }
+    if (idx>=0) { nutris[idx]={...nutris[idx], name, calories, protein, carbs, fat, meals, supplements, specialNotes:notes, nutriFile}; }
     DB.setNutris(nutris);
     toast('Plan actualizado ✅','ok');
   } else {
     const newPlan = {
       id: uid(), userId, name, createdAt: new Date().toISOString().slice(0,10),
       isActive: nutris.filter(n=>n.userId===userId).length===0,
-      calories, protein, carbs, fat, meals, supplements, specialNotes: notes
+      calories, protein, carbs, fat, meals, supplements, specialNotes: notes, nutriFile
     };
     nutris.push(newPlan);
     DB.setNutris(nutris);
@@ -5905,7 +6074,14 @@ function renderProfile(v) {
 <!-- Hero perfil -->
 <div class="card profile-hero-card">
   <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
-    <div class="profile-avatar">${u.name.charAt(0)}</div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:5px">
+      <div class="profile-avatar" style="${u.photo?'padding:0;overflow:hidden':''}">
+        ${u.photo ? `<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : u.name.charAt(0)}
+      </div>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:.8rem;color:var(--green);font-weight:600;white-space:nowrap">
+        📷 Cambiar foto<input type="file" accept="image/*" onchange="uploadMyPhoto(this)" style="display:none">
+      </label>
+    </div>
     <div style="flex:1;min-width:200px">
       <h2 style="margin:0 0 4px">${escH(u.name)}</h2>
       <p style="margin:0;color:var(--text-dim);font-size:1.05rem">CC: ${escH(u.cedula)}</p>
@@ -8525,7 +8701,18 @@ function renderCaja(v) {
         <div class="field"><label>Monto cobrado (COP)</label><input type="number" id="caja-monto" placeholder="85000" min="0"></div>
         <div class="field"><label>Fecha inicio membresía</label><input type="date" id="caja-start" value="${today_}"></div>
       </div>
-      <div class="field" style="margin-bottom:12px"><label>Notas (opcional)</label><input id="caja-notas" placeholder="Ej: Pagó en efectivo"></div>
+      <div class="frow frow-2" style="gap:12px;margin-bottom:12px">
+        <div class="field"><label>Tipo de pago</label>
+          <select id="caja-tipo">
+            <option value="Efectivo">Efectivo</option>
+            <option value="Llave">Transferencia por Llave</option>
+            <option value="Nequi">Nequi</option>
+            <option value="Daviplata">Daviplata</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+        <div class="field"><label>Notas (opcional)</label><input id="caja-notas" placeholder="Ej: Referencia, detalles..."></div>
+      </div>
       <button class="btn btn-green" onclick="saveCajaPago()">💰 Registrar Pago y Activar Membresía</button>
     </div>
     <h3>Pagos recientes (últimos 30 días)</h3>
@@ -8539,7 +8726,7 @@ function renderCaja(v) {
             ? `<span style="font-size:.7rem;padding:1px 6px;border-radius:4px;background:#1a2a1a;color:var(--green);border:1px solid #2a3a2a">Caja</span>`
             : `<span style="font-size:.7rem;padding:1px 6px;border-radius:4px;background:#1a1a2a;color:#8888ff;border:1px solid #2a2a4a">Online</span>`;
           return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin-bottom:6px;gap:8px">
-            <div><strong>${escH(u?.name||'—')}</strong> ${origen} <span style="color:var(--text-dim);margin-left:4px;font-size:.85rem">${escH(p.planNombre)}</span></div>
+            <div><strong>${escH(u?.name||'—')}</strong> ${origen}${p.tipoPago?` <span style="font-size:.7rem;padding:1px 5px;border-radius:4px;background:#2a1a05;color:#ffaa44;border:1px solid #4a3010">${escH(p.tipoPago)}</span>`:''} <span style="color:var(--text-dim);margin-left:4px;font-size:.85rem">${escH(p.planNombre)}</span></div>
             <div style="text-align:right;flex-shrink:0"><div style="color:var(--green);font-weight:600">$${(p.monto||0).toLocaleString('es-CO')}</div><div style="font-size:.8rem;color:var(--text-dim)">${p.fecha}</div></div>
           </div>`;
         }).join('');
@@ -8575,6 +8762,7 @@ function saveCajaPago() {
   DB.addPayment({
     id: uid(), userId: uid_, planId, planNombre: plan.nombre, monto,
     fecha: today(), estado: 'aprobado', origenCaja: true,
+    tipoPago: document.getElementById('caja-tipo')?.value || 'Efectivo',
     notas: document.getElementById('caja-notas').value.trim()
   });
   toast(`Membresía activada para ${u.name}`, 'ok');
@@ -8849,7 +9037,7 @@ function renderMyPayments(v) {
         </select>
       </div>
       <div class="card" style="padding:14px;margin-bottom:16px;background:#111;border:1px solid #2a2a2a">
-        <div style="font-size:.85rem;color:var(--text-dim);margin-bottom:6px">Transferir por Nequi / Daviplata a:</div>
+        <div style="font-size:.85rem;color:var(--text-dim);margin-bottom:6px">Transferir a la Llave:</div>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
           <span style="font-size:1.1rem;font-weight:700">3148577625</span>
           <button class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText('3148577625').then(()=>toast('Número copiado','ok'))">📋 Copiar</button>
