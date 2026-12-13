@@ -992,6 +992,14 @@ tbody td {
 }
 .m-avatar img,.profile-avatar img,.profile-avatar-lg img,.user-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .glosario-fab{position:fixed;bottom:70px;right:max(16px,env(safe-area-inset-right,0px));z-index:400;background:var(--green);color:#000;border:none;border-radius:20px;padding:7px 13px;font-size:.78rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,204,85,.3)}
+.jump-card-past{opacity:.6}
+.jump-card-full{border-color:#c0392b}
+.jump-capbar{height:6px;background:var(--bg-card3,#1a1a1a);border-radius:3px;margin:8px 0;overflow:hidden}
+.jump-capfill{height:100%;background:var(--green);border-radius:3px;transition:width .3s}
+.jump-capfill.almost{background:#f39c12}
+.jump-capfill.full{background:#c0392b}
+.jump-badge-free{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700;background:rgba(0,204,85,.15);color:var(--green);border:1px solid rgba(0,204,85,.3)}
+.jump-badge-full{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.75rem;font-weight:700;background:rgba(192,57,43,.15);color:#e74c3c;border:1px solid rgba(192,57,43,.3)}
 .glosario-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 .glosario-box{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);max-width:600px;width:100%;max-height:85vh;overflow-y:auto;padding:24px}
 .glosario-row{display:grid;grid-template-columns:140px 1fr;gap:0 12px;padding:8px 0;border-bottom:1px solid var(--bg-card3);align-items:start}
@@ -2012,6 +2020,18 @@ const DB = {
   setPayments: (d) => localStorage.setItem('gp_payments', JSON.stringify(d)),
   addPayment:  (p) => { const a = DB.payments(); a.push(p); DB.setPayments(a); },
 
+  // Clases de Jumping
+  jumpingClasses:    () => JSON.parse(localStorage.getItem('gp_jumping') || '[]'),
+  saveJumpingClasses:(d) => localStorage.setItem('gp_jumping', JSON.stringify(d)),
+  jumpingClass:      (id) => DB.jumpingClasses().find(c => c.id === id) || null,
+  saveJumpingClass:  (cls) => {
+    const arr = DB.jumpingClasses();
+    const i   = arr.findIndex(c => c.id === cls.id);
+    i >= 0 ? arr[i] = cls : arr.push(cls);
+    DB.saveJumpingClasses(arr);
+  },
+  delJumpingClass:   (id) => DB.saveJumpingClasses(DB.jumpingClasses().filter(c => c.id !== id)),
+
   // Flag inicialización
   isInit: () => localStorage.getItem('gp_init') === '1',
   setInit: () => localStorage.setItem('gp_init', '1')
@@ -2315,6 +2335,7 @@ const ADMIN_NAV = [
   { view:'payments',     icon:'🔔', label:'Pagos', badge: true },
   { view:'reporte-caja', icon:'📄', label:'Cierre de Caja' },
   { view:'acceso',       icon:'🚪', label:'Torniquete / Acceso' },
+  { view:'jumping',      icon:'🤸', label:'Jumping' },
 ];
 const MEMBER_NAV = [
   { view:'profile',      icon:'👤', label:'Mi Perfil' },
@@ -2322,6 +2343,7 @@ const MEMBER_NAV = [
   { view:'my-nutrition', icon:'🥗', label:'Mi Nutrición' },
   { view:'my-progress',  icon:'📈', label:'Mis Avances' },
   { view:'my-payments',  icon:'💳', label:'Mi Membresía' },
+  { view:'jumping',      icon:'🤸', label:'Jumping' },
 ];
 const TRAINER_NAV = [
   { label:'PRINCIPAL', type:'group' },
@@ -2353,7 +2375,7 @@ function buildSidebar() {
                 <span class="nav-icon">${it.icon}</span>
                 <span class="nav-label">${it.label}</span>${badgeHtml}
               </div>`;
-    const BNAV_VIEWS = ['dashboard','members','training','nutrition','payments','my-payments','trainer-dash','trainer-clients'];
+    const BNAV_VIEWS = ['dashboard','members','training','nutrition','payments','my-payments','trainer-dash','trainer-clients','jumping'];
     if (BNAV_VIEWS.includes(it.view)) {
       bhtml += `<div class="bnav-item" data-view="${it.view}" onclick="navigate('${it.view}')">
                   <span>${it.icon}</span><span>${it.label.split(' ')[0]}</span>
@@ -2591,6 +2613,8 @@ function navigate(view, param) {
     case 'payments':         renderAdminPayments(v);         break;
     case 'reporte-caja':     renderCierreReport(v);          break;
     case 'acceso':           renderAcceso(v);                break;
+    case 'jumping':          (S.role==='admin'||S.role==='trainer') ? renderJumping(v) : renderJumpingMember(v); break;
+    case 'jumping-detail':   renderJumpingDetail(v, param);  break;
     case 'trainer-dash':     renderTrainerDash(v);           break;
     case 'trainer-clients':  renderTrainerClients(v);        break;
     default:
@@ -9696,6 +9720,403 @@ function _buildReport(fecha) {
       </tbody>
     </table>
   </div>` : ''}`;
+}
+
+/* ======================================================
+   MÓDULO — JUMPING
+   Clases con aforo limitado, reserva y pago
+====================================================== */
+
+function renderJumping(v) {
+  const todayStr = today();
+  const all = DB.jumpingClasses().sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||'').localeCompare(b.hora||''));
+  const upcoming = all.filter(c=>c.fecha >= todayStr);
+  const past = all.filter(c=>c.fecha < todayStr);
+  const totalInscritos = upcoming.reduce((s,c)=>s+(c.inscritos||[]).length,0);
+  const totalRecaudo = all.reduce((s,c)=>s+(c.inscritos||[]).filter(i=>i.pagado).length*(c.precio||10000),0);
+  v.innerHTML = `
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🤸 Clases de Jumping</h1>
+    <p class="page-sub">Aforo limitado · Reserva y pago por clase</p>
+  </div>
+  <button class="btn btn-primary" onclick="openJumpingModal()">+ Nueva clase</button>
+</div>
+<div class="g3" style="margin-bottom:20px">
+  <div class="card" style="text-align:center;padding:16px">
+    <div style="font-size:1.6rem;font-weight:700;color:var(--green)">${upcoming.length}</div>
+    <div style="font-size:.85rem;color:var(--text-dim)">Próximas clases</div>
+  </div>
+  <div class="card" style="text-align:center;padding:16px">
+    <div style="font-size:1.6rem;font-weight:700;color:var(--green)">${totalInscritos}</div>
+    <div style="font-size:.85rem;color:var(--text-dim)">Inscritos (próximas)</div>
+  </div>
+  <div class="card" style="text-align:center;padding:16px">
+    <div style="font-size:1.6rem;font-weight:700;color:var(--green)">${formatCOP(totalRecaudo)}</div>
+    <div style="font-size:.85rem;color:var(--text-dim)">Recaudo total</div>
+  </div>
+</div>
+${upcoming.length===0?`<div class="empty-state"><div class="empty-ico">🤸</div><p class="empty-txt">No hay clases próximas. Crea una nueva.</p></div>`:`<h3 style="margin-bottom:12px">Próximas clases</h3>${upcoming.map(c=>_jumpAdminCard(c)).join('')}`}
+${past.length>0?`<h3 style="margin:20px 0 12px;color:var(--text-dim)">Clases pasadas</h3>${past.slice(-5).reverse().map(c=>_jumpAdminCard(c,true)).join('')}`:''}
+<div id="jumping-modal-root"></div>`;
+}
+
+function _jumpAdminCard(cls, isPast) {
+  const ins = cls.inscritos||[];
+  const pct = Math.round(ins.length/cls.aforo*100);
+  const libres = cls.aforo - ins.length;
+  const pagados = ins.filter(i=>i.pagado).length;
+  const recaudo = pagados*(cls.precio||10000);
+  const isFull = ins.length>=cls.aforo;
+  const fillCls = pct>=100?'full':pct>=80?'almost':'';
+  const dia = new Date(cls.fecha+'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  return `<div class="card${isPast?' jump-card-past':''}${isFull?' jump-card-full':''}" style="padding:14px;margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap">
+      <div>
+        <div style="font-weight:700;font-size:1rem;text-transform:capitalize">${dia}</div>
+        <div style="font-size:.88rem;color:var(--text-dim)">⏰ ${cls.hora||'Sin hora'} · $${(cls.precio||10000).toLocaleString('es-CO')}/persona</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        ${isFull?`<span class="jump-badge-full">LLENO</span>`:`<span class="jump-badge-free">${libres} libre${libres!==1?'s':''}</span>`}
+        <button class="btn btn-sm btn-outline" onclick="navigate('jumping-detail','${cls.id}')">Ver detalle</button>
+        <button class="btn btn-sm btn-outline" onclick="openJumpingModal('${cls.id}')">✏️</button>
+        <button class="btn btn-sm" style="background:var(--red,#c0392b);color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:.8rem;cursor:pointer" onclick="deleteJumpingClass('${cls.id}')">🗑</button>
+      </div>
+    </div>
+    <div class="jump-capbar"><div class="jump-capfill ${fillCls}" style="width:${Math.min(pct,100)}%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--text-dim)">
+      <span>${ins.length}/${cls.aforo} inscritos · ${pagados} pagado${pagados!==1?'s':''}</span>
+      <span style="color:var(--green);font-weight:600">${formatCOP(recaudo)} recaudado</span>
+    </div>
+  </div>`;
+}
+
+function renderJumpingDetail(v, classId) {
+  const cls = DB.jumpingClass(classId);
+  if (!cls) { v.innerHTML=`<div class="empty-state"><p class="empty-txt">Clase no encontrada</p></div>`; return; }
+  const ins = cls.inscritos||[];
+  const isFull = ins.length>=cls.aforo;
+  const dia = new Date(cls.fecha+'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  v.innerHTML = `
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+  <button class="btn btn-sm btn-outline" onclick="navigate('jumping')">← Volver</button>
+  <h1 class="page-title" style="margin:0;text-transform:capitalize">🤸 ${dia}</h1>
+</div>
+<div class="g3" style="margin-bottom:16px">
+  <div class="card" style="text-align:center;padding:14px">
+    <div style="font-size:1.5rem;font-weight:700;color:${isFull?'#e74c3c':'var(--green)'}">${ins.length}/${cls.aforo}</div>
+    <div style="font-size:.85rem;color:var(--text-dim)">Inscritos</div>
+  </div>
+  <div class="card" style="text-align:center;padding:14px">
+    <div style="font-size:1.5rem;font-weight:700;color:var(--green)">${ins.filter(i=>i.pagado).length}</div>
+    <div style="font-size:.85rem;color:var(--text-dim)">Pagados</div>
+  </div>
+  <div class="card" style="text-align:center;padding:14px">
+    <div style="font-size:1.5rem;font-weight:700;color:var(--green)">${formatCOP(ins.filter(i=>i.pagado).length*(cls.precio||10000))}</div>
+    <div style="font-size:.85rem;color:var(--text-dim)">Recaudado</div>
+  </div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+  <h3 style="margin:0">Inscritos</h3>
+  ${!isFull?`<button class="btn btn-sm btn-outline" onclick="openAddMemberToJumping('${classId}')">+ Agregar miembro</button>`:''}
+</div>
+${ins.length===0?`<div class="card" style="text-align:center;padding:20px;color:var(--text-dim)">Sin inscritos aún</div>`:`<div id="jumping-inscribed-list">${ins.map(i=>_jumpMemberRow(i,cls)).join('')}</div>`}
+<div id="jumping-modal-root"></div>`;
+}
+
+function _jumpMemberRow(ins, cls) {
+  const u = DB.user(ins.userId);
+  if (!u) return '';
+  const paidBadge = ins.pagado
+    ? `<span style="font-size:.7rem;padding:2px 7px;border-radius:4px;background:rgba(0,204,85,.1);color:var(--green);border:1px solid rgba(0,204,85,.3)">✅ ${escH(ins.tipoPago||'Pagado')}</span>`
+    : ins.pagoSolicitado
+      ? `<span style="font-size:.7rem;padding:2px 7px;border-radius:4px;background:rgba(243,156,18,.1);color:#f39c12;border:1px solid rgba(243,156,18,.3)">🔔 Confirmar pago</span>`
+      : `<span style="font-size:.7rem;padding:2px 7px;border-radius:4px;background:rgba(192,57,43,.1);color:#e74c3c;border:1px solid rgba(192,57,43,.3)">⏳ Pendiente</span>`;
+  return `<div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      ${avatarHTML(u,'m-avatar','width:34px;height:34px;font-size:13px')}
+      <div>
+        <div style="font-weight:600">${escH(u.name)}</div>
+        <div style="font-size:.8rem;color:var(--text-dim)">CC: ${u.cedula}</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      ${paidBadge}
+      ${!ins.pagado?`<button class="btn btn-sm btn-primary" onclick="marcarPagoJumping('${cls.id}','${ins.userId}')">💰 Pago</button>`:''}
+      <button class="btn btn-sm btn-outline" style="color:#e74c3c;border-color:#e74c3c" onclick="removeFromJumping('${cls.id}','${ins.userId}')">✕</button>
+    </div>
+  </div>`;
+}
+
+function marcarPagoJumping(classId, userId) {
+  const tipo = prompt('Tipo de pago:\n1 → Efectivo\n2 → Llave\n3 → Nequi\n4 → Daviplata\n\nEscribe el número:');
+  const tipos = {'1':'Efectivo','2':'Llave','3':'Nequi','4':'Daviplata'};
+  const tipoPago = tipos[tipo?.trim()] || 'Efectivo';
+  const classes = DB.jumpingClasses();
+  const cls = classes.find(c=>c.id===classId);
+  if (!cls) return;
+  const ins = (cls.inscritos||[]).find(i=>i.userId===userId);
+  if (!ins) return;
+  ins.pagado=true; ins.tipoPago=tipoPago; ins.fechaPago=today(); ins.pagoSolicitado=false;
+  DB.saveJumpingClasses(classes);
+  toast(`Pago registrado — ${tipoPago}`,'ok');
+  navigate('jumping-detail',classId);
+}
+
+function removeFromJumping(classId, userId) {
+  if (!confirm('¿Quitar a este miembro de la clase?')) return;
+  const classes = DB.jumpingClasses();
+  const cls = classes.find(c=>c.id===classId);
+  if (!cls) return;
+  cls.inscritos=(cls.inscritos||[]).filter(i=>i.userId!==userId);
+  DB.saveJumpingClasses(classes);
+  toast('Miembro retirado','ok');
+  navigate('jumping-detail',classId);
+}
+
+function deleteJumpingClass(classId) {
+  const cls = DB.jumpingClass(classId);
+  if (!cls) return;
+  const n = (cls.inscritos||[]).length;
+  if (!confirm(n>0?`Esta clase tiene ${n} inscrito(s). ¿Eliminarla de todas formas?`:'¿Eliminar esta clase?')) return;
+  DB.delJumpingClass(classId);
+  toast('Clase eliminada','ok');
+  navigate('jumping');
+}
+
+function openAddMemberToJumping(classId) {
+  const cls = DB.jumpingClass(classId);
+  if (!cls) return;
+  const insIds = (cls.inscritos||[]).map(i=>i.userId);
+  const users = DB.users().filter(u=>u.role!=='admin'&&!insIds.includes(u.id));
+  document.getElementById('jumping-modal-root').innerHTML = `
+<div class="modal-overlay" id="jmp-add-ov" onclick="if(event.target.id==='jmp-add-ov')document.getElementById('jmp-add-ov').remove()">
+  <div class="modal-box" style="max-width:440px">
+    <div class="modal-header"><h3>Agregar miembro</h3><button class="modal-close" onclick="document.getElementById('jmp-add-ov').remove()">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Miembro</label>
+        <select id="jmp-add-uid">
+          <option value="">— Seleccionar —</option>
+          ${users.map(u=>`<option value="${u.id}">${escH(u.name)} · ${u.cedula}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field" style="margin-top:12px"><label>¿Ya pagó?</label>
+        <select id="jmp-add-paid">
+          <option value="">No (pago pendiente)</option>
+          <option value="Efectivo">Sí — Efectivo</option>
+          <option value="Llave">Sí — Llave</option>
+          <option value="Nequi">Sí — Nequi</option>
+          <option value="Daviplata">Sí — Daviplata</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('jmp-add-ov').remove()">Cancelar</button>
+      <button class="btn btn-primary" onclick="_confirmAddJumping('${classId}')">Agregar</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function _confirmAddJumping(classId) {
+  const uid_ = document.getElementById('jmp-add-uid').value;
+  const paid = document.getElementById('jmp-add-paid').value;
+  if (!uid_) { toast('Selecciona un miembro','err'); return; }
+  const classes = DB.jumpingClasses();
+  const cls = classes.find(c=>c.id===classId);
+  if (!cls) return;
+  if ((cls.inscritos||[]).length>=cls.aforo) { toast('Clase llena','err'); return; }
+  if (!cls.inscritos) cls.inscritos=[];
+  cls.inscritos.push({userId:uid_,inscritoEn:today(),pagado:!!paid,tipoPago:paid||null,fechaPago:paid?today():null});
+  DB.saveJumpingClasses(classes);
+  toast(`${DB.user(uid_)?.name||'Miembro'} agregado`,'ok');
+  document.getElementById('jmp-add-ov')?.remove();
+  navigate('jumping-detail',classId);
+}
+
+function openJumpingModal(classId) {
+  const cls = classId ? DB.jumpingClass(classId) : null;
+  const nextWed = _nextJumpWed();
+  const root = document.getElementById('jumping-modal-root');
+  if (!root) return;
+  root.innerHTML = `
+<div class="modal-overlay" id="jmp-create-ov" onclick="if(event.target.id==='jmp-create-ov')document.getElementById('jmp-create-ov').remove()">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-header">
+      <h3>${cls?'Editar clase':'Nueva clase de Jumping'}</h3>
+      <button class="modal-close" onclick="document.getElementById('jmp-create-ov').remove()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div class="field"><label>Fecha</label><input type="date" id="jmp-fecha" value="${cls?cls.fecha:nextWed}"></div>
+        <div class="field"><label>Hora</label><input type="time" id="jmp-hora" value="${cls?(cls.hora||'07:00'):'07:00'}"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div class="field"><label>Aforo máximo</label><input type="number" id="jmp-aforo" value="${cls?cls.aforo:15}" min="1" max="200"></div>
+        <div class="field"><label>Precio (COP)</label><input type="number" id="jmp-precio" value="${cls?cls.precio:10000}" min="0" step="1000"></div>
+      </div>
+      <div class="field"><label>Nombre (opcional)</label><input type="text" id="jmp-nombre" value="${cls?escH(cls.nombre||''):''}" placeholder="Ej: Jumping Mañana"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('jmp-create-ov').remove()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveJumpingClassForm('${classId||''}')">${cls?'Guardar cambios':'Crear clase'}</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function _nextJumpWed() {
+  const d = new Date();
+  const diff = (3 - d.getDay() + 7) % 7 || 7;
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().slice(0,10);
+}
+
+function saveJumpingClassForm(classId) {
+  const fecha  = document.getElementById('jmp-fecha').value;
+  const hora   = document.getElementById('jmp-hora').value;
+  const aforo  = parseInt(document.getElementById('jmp-aforo').value)||15;
+  const precio = parseInt(document.getElementById('jmp-precio').value)||10000;
+  const nombre = document.getElementById('jmp-nombre').value.trim()||'Jumping';
+  if (!fecha) { toast('Ingresa la fecha','err'); return; }
+  const existing = classId ? DB.jumpingClass(classId) : null;
+  const cls = { id:existing?existing.id:uid(), fecha, hora, aforo, precio, nombre, inscritos:existing?existing.inscritos:[] };
+  DB.saveJumpingClass(cls);
+  toast(existing?'Clase actualizada ✅':'Clase creada ✅','ok');
+  document.getElementById('jmp-create-ov')?.remove();
+  navigate('jumping');
+}
+
+/* ---------- Vista miembro ---------- */
+function renderJumpingMember(v) {
+  const todayStr = today();
+  const all = DB.jumpingClasses().sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.hora||'').localeCompare(b.hora||''));
+  const upcoming = all.filter(c=>c.fecha>=todayStr);
+  const myRegs = upcoming.filter(c=>(c.inscritos||[]).some(i=>i.userId===S.uid));
+  const available = upcoming.filter(c=>!(c.inscritos||[]).some(i=>i.userId===S.uid));
+  v.innerHTML = `
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🤸 Clases de Jumping</h1>
+    <p class="page-sub">Miércoles · $10.000/clase · Aforo limitado</p>
+  </div>
+</div>
+${myRegs.length>0?`<h3 style="margin-bottom:10px">Mis reservas</h3>
+${myRegs.map(c=>{
+  const mine=(c.inscritos||[]).find(i=>i.userId===S.uid);
+  const dia=new Date(c.fecha+'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  return `<div class="card" style="padding:14px;margin-bottom:10px;border-left:3px solid ${mine.pagado?'var(--green)':'#f39c12'}">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="font-weight:600;text-transform:capitalize">${dia} · ⏰ ${c.hora||'Sin hora'}</div>
+        <div style="font-size:.84rem;color:var(--text-dim);margin-top:3px">
+          ${mine.pagado?`✅ Pagado (${escH(mine.tipoPago||'')})`:mine.pagoSolicitado?`🔔 Pago en revisión — el admin confirmará pronto`:`⏳ Pago pendiente · Paga en recepción o transfiere`}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px">
+        ${!mine.pagado&&!mine.pagoSolicitado?`<button class="btn btn-sm btn-primary" onclick="showJumpingPayFlow('${c.id}')">💳 Pagar</button>`:''}
+        <button class="btn btn-sm btn-outline" style="color:#e74c3c" onclick="cancelarJumping('${c.id}')">Cancelar</button>
+      </div>
+    </div>
+  </div>`;
+}).join('')}<hr style="border-color:var(--border);margin:16px 0">`:''}
+<h3 style="margin-bottom:10px">Próximas clases disponibles</h3>
+${available.length===0
+  ?`<div class="card" style="text-align:center;padding:20px;color:var(--text-dim)">${upcoming.length===0?'No hay clases próximas programadas.':'Ya tienes reserva en todas las clases próximas.'}</div>`
+  :available.map(c=>{
+    const ins=c.inscritos||[];
+    const libres=c.aforo-ins.length;
+    const isFull=libres<=0;
+    const pct=Math.round(ins.length/c.aforo*100);
+    const dia=new Date(c.fecha+'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+    return `<div class="card${isFull?' jump-card-full':''}" style="padding:14px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:600;text-transform:capitalize">${dia}</div>
+          <div style="font-size:.85rem;color:var(--text-dim)">⏰ ${c.hora||'Sin hora'} · 💰 $${(c.precio||10000).toLocaleString('es-CO')}</div>
+        </div>
+        ${isFull?`<span class="jump-badge-full">LLENO</span>`:`<button class="btn btn-sm btn-primary" onclick="inscribirJumping('${c.id}')">Reservar cupo</button>`}
+      </div>
+      <div class="jump-capbar"><div class="jump-capfill ${pct>=100?'full':pct>=80?'almost':''}" style="width:${Math.min(pct,100)}%"></div></div>
+      <div style="font-size:.82rem;color:var(--text-dim)">${ins.length}/${c.aforo} inscritos · ${libres} cupo${libres!==1?'s':''} libre${libres!==1?'s':''}</div>
+    </div>`;
+  }).join('')}`;
+}
+
+function inscribirJumping(classId) {
+  const cls = DB.jumpingClass(classId);
+  if (!cls) return;
+  if ((cls.inscritos||[]).length>=cls.aforo) { toast('Esta clase ya está llena','err'); return; }
+  if ((cls.inscritos||[]).some(i=>i.userId===S.uid)) { toast('Ya tienes reserva en esta clase','warn'); return; }
+  const dia = new Date(cls.fecha+'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  if (!confirm(`Reservar cupo en la clase del ${dia}?\nPrecio: $${(cls.precio||10000).toLocaleString('es-CO')}\n\nPodrás pagar en recepción o por transferencia.`)) return;
+  const classes = DB.jumpingClasses();
+  const c = classes.find(x=>x.id===classId);
+  if (!c.inscritos) c.inscritos=[];
+  c.inscritos.push({userId:S.uid,inscritoEn:today(),pagado:false,tipoPago:null,fechaPago:null});
+  DB.saveJumpingClasses(classes);
+  toast('Cupo reservado ✅ Recuerda pagar antes de la clase','ok');
+  navigate('jumping');
+}
+
+function cancelarJumping(classId) {
+  if (!confirm('¿Cancelar tu reserva en esta clase?')) return;
+  const classes = DB.jumpingClasses();
+  const c = classes.find(x=>x.id===classId);
+  if (!c) return;
+  c.inscritos=(c.inscritos||[]).filter(i=>i.userId!==S.uid);
+  DB.saveJumpingClasses(classes);
+  toast('Reserva cancelada','ok');
+  navigate('jumping');
+}
+
+function showJumpingPayFlow(classId) {
+  const cls = DB.jumpingClass(classId);
+  if (!cls) return;
+  const dia = new Date(cls.fecha+'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('jmp-pay-root')?.remove();
+  const root = document.createElement('div');
+  root.id='jmp-pay-root';
+  document.body.appendChild(root);
+  root.innerHTML=`
+<div class="modal-overlay" id="jmp-pay-ov" onclick="if(event.target.id==='jmp-pay-ov')document.getElementById('jmp-pay-root').remove()">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-header"><h3>Pagar clase de Jumping</h3><button class="modal-close" onclick="document.getElementById('jmp-pay-root').remove()">✕</button></div>
+    <div class="modal-body">
+      <div class="card" style="padding:14px;background:#111;border:1px solid #2a2a2a;margin-bottom:14px">
+        <div style="font-size:.82rem;color:var(--text-dim)">Clase:</div>
+        <div style="font-weight:700;text-transform:capitalize">${dia} · ${cls.hora||''}</div>
+        <div style="font-size:.82rem;color:var(--text-dim);margin-top:8px">Valor:</div>
+        <div style="font-size:1.3rem;font-weight:700;color:var(--green)">$${(cls.precio||10000).toLocaleString('es-CO')}</div>
+      </div>
+      <div class="card" style="padding:14px;background:#111;border:1px solid #2a2a2a;margin-bottom:14px">
+        <div style="font-size:.82rem;color:var(--text-dim);margin-bottom:6px">Transferir a la Llave:</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:1.1rem;font-weight:700">3148577625</span>
+          <button class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText('3148577625').then(()=>toast('Número copiado','ok')).catch(()=>{})">📋 Copiar</button>
+        </div>
+        <div style="font-size:.82rem;color:var(--text-dim);margin-top:6px">A nombre de: <strong>Ruben Avila</strong></div>
+      </div>
+      <p style="font-size:.86rem;color:var(--text-dim);line-height:1.5;margin:0">Después de transferir, toca "Ya pagué" para que el admin confirme. También puedes pagar en efectivo en recepción.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('jmp-pay-root').remove()">Cerrar</button>
+      <button class="btn btn-primary" onclick="solicitarConfirmJumping('${classId}');document.getElementById('jmp-pay-root').remove()">✅ Ya pagué</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function solicitarConfirmJumping(classId) {
+  const classes = DB.jumpingClasses();
+  const c = classes.find(x=>x.id===classId);
+  if (!c) return;
+  const ins = (c.inscritos||[]).find(i=>i.userId===S.uid);
+  if (!ins) return;
+  ins.pagoSolicitado=true; ins.fechaSolicitud=today();
+  DB.saveJumpingClasses(classes);
+  toast('Notificado al admin — confirmarán tu pago pronto 🔔','ok');
+  navigate('jumping');
 }
 
 // Arrancar al cargar
