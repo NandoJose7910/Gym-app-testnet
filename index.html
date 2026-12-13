@@ -9643,6 +9643,18 @@ function _buildReport(fecha) {
   const rechazados = pagos.filter(p => p.estado === 'rechazado');
   const totalCobrado = aprobados.reduce((s, p) => s + (p.monto || 0), 0);
 
+  /* Jumping del día */
+  const jumpingPagados = [], jumpingPendientes = [];
+  DB.jumpingClasses().forEach(c => {
+    (c.inscritos||[]).forEach(i => {
+      const entry = { ...i, className: c.nombre||'Jumping', classDate: c.fecha, precio: c.precio||10000 };
+      if (i.pagado && i.fechaPago === fecha) jumpingPagados.push(entry);
+      else if (i.pagoSolicitado && !i.pagado && i.fechaSolicitud === fecha) jumpingPendientes.push(entry);
+    });
+  });
+  const totalJumping = jumpingPagados.reduce((s, j) => s + j.precio, 0);
+  const grandTotal = totalCobrado + totalJumping;
+
   /* Asistencia del día */
   const att = DB.att().filter(a => a.date === fecha);
 
@@ -9667,10 +9679,10 @@ function _buildReport(fecha) {
   <div class="rpt-cards">
     <div class="rpt-card">
       <div class="rpt-card-lbl">Total cobrado</div>
-      <div class="rpt-card-val">${fmt(totalCobrado)}</div>
+      <div class="rpt-card-val">${fmt(grandTotal)}</div>
     </div>
     <div class="rpt-card">
-      <div class="rpt-card-lbl">Pagos aprobados</div>
+      <div class="rpt-card-lbl">Membresías</div>
       <div class="rpt-card-val neutral">${aprobados.length}</div>
     </div>
     <div class="rpt-card">
@@ -9708,8 +9720,8 @@ function _buildReport(fecha) {
     </table>` : '<p style="color:var(--text-dim);font-size:.88rem;padding:8px 0">No hay pagos aprobados para esta fecha.</p>'}
   </div>
 
-  ${pendientes.length > 0 ? `<div class="card">
-    <div class="card-title" style="color:#ffaa00">⏳ Pagos pendientes de validar (${pendientes.length})</div>
+  ${pendientes.length > 0 ? `<div class="card" style="margin-bottom:16px">
+    <div class="card-title" style="color:#ffaa00">⏳ Pagos de membresía pendientes (${pendientes.length})</div>
     <table class="rpt-table">
       <thead><tr><th>Miembro</th><th>Plan</th><th>Monto solicitado</th></tr></thead>
       <tbody>
@@ -9719,6 +9731,32 @@ function _buildReport(fecha) {
         }).join('')}
       </tbody>
     </table>
+  </div>` : ''}
+
+  ${(jumpingPagados.length > 0 || jumpingPendientes.length > 0) ? `
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">🤸 Jumping — ${fmt(totalJumping)} recaudado</div>
+    ${jumpingPagados.length > 0 ? `<table class="rpt-table" style="margin-bottom:${jumpingPendientes.length>0?'12px':'0'}">
+      <thead><tr><th>Miembro</th><th>Clase</th><th>Tipo</th><th>Monto</th></tr></thead>
+      <tbody>
+        ${jumpingPagados.map(j => {
+          const u = DB.user(j.userId);
+          return `<tr><td>${escH(u?.name||j.userId)}</td><td style="color:var(--text-dim);font-size:.85rem">${escH(j.className)}</td><td style="color:var(--text-dim);font-size:.85rem">${escH(j.tipoPago||'—')}</td><td style="color:var(--green);font-weight:600">${fmt(j.precio)}</td></tr>`;
+        }).join('')}
+        <tr style="border-top:1px solid var(--border)"><td colspan="3"><strong>TOTAL JUMPING</strong></td><td style="color:var(--green);font-weight:700">${fmt(totalJumping)}</td></tr>
+      </tbody>
+    </table>` : ''}
+    ${jumpingPendientes.length > 0 ? `
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+      <div style="font-size:.82rem;color:#f39c12;font-weight:600;margin-bottom:6px">🔔 Comprobantes por confirmar (${jumpingPendientes.length})</div>
+      ${jumpingPendientes.map(j => {
+        const u = DB.user(j.userId);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:.85rem">
+          <span>${escH(u?.name||j.userId)} · ${escH(j.className)}</span>
+          <span style="color:#f39c12">${fmt(j.precio)}</span>
+        </div>`;
+      }).join('')}
+    </div>` : ''}
   </div>` : ''}`;
 }
 
@@ -9842,10 +9880,37 @@ function _jumpMemberRow(ins, cls) {
     </div>
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
       ${paidBadge}
+      ${ins.comprobante?`<button class="btn btn-sm btn-outline" onclick="verComprobanteJumping('${ins.userId}','${cls.id}')">🧾 Ver</button>`:''}
       ${!ins.pagado?`<button class="btn btn-sm btn-primary" onclick="marcarPagoJumping('${cls.id}','${ins.userId}')">💰 Pago</button>`:''}
       <button class="btn btn-sm btn-outline" style="color:#e74c3c;border-color:#e74c3c" onclick="removeFromJumping('${cls.id}','${ins.userId}')">✕</button>
     </div>
   </div>`;
+}
+
+function verComprobanteJumping(userId, classId) {
+  const cls = DB.jumpingClass(classId);
+  if (!cls) return;
+  const ins = (cls.inscritos||[]).find(i=>i.userId===userId);
+  if (!ins?.comprobante) { toast('Sin comprobante adjunto','warn'); return; }
+  const root = document.createElement('div');
+  root.id='jmp-comprobante-modal';
+  document.body.appendChild(root);
+  const isImg = ins.comprobanteType?.startsWith('image/');
+  root.innerHTML=`
+<div class="modal-overlay" id="jmp-comp-ov" onclick="if(event.target.id==='jmp-comp-ov')document.getElementById('jmp-comprobante-modal').remove()">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-header"><h3>🧾 Comprobante — ${escH(DB.user(userId)?.name||userId)}</h3><button class="modal-close" onclick="document.getElementById('jmp-comprobante-modal').remove()">✕</button></div>
+    <div class="modal-body" style="text-align:center">
+      ${isImg
+        ? `<img src="${ins.comprobante}" style="max-width:100%;border-radius:8px">`
+        : `<embed src="${ins.comprobante}" type="${ins.comprobanteType}" style="width:100%;height:400px;border-radius:8px">`}
+      <div style="font-size:.82rem;color:var(--text-dim);margin-top:8px">${escH(ins.comprobanteName||'')}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('jmp-comprobante-modal').remove()">Cerrar</button>
+    </div>
+  </div>
+</div>`;
 }
 
 function marcarPagoJumping(classId, userId) {
@@ -10098,6 +10163,16 @@ function showJumpingPayFlow(classId) {
         <div style="font-size:.82rem;color:var(--text-dim);margin-top:6px">A nombre de: <strong>Ruben Avila</strong></div>
       </div>
       <p style="font-size:.86rem;color:var(--text-dim);line-height:1.5;margin:0">Después de transferir, toca "Ya pagué" para que el admin confirme. También puedes pagar en efectivo en recepción.</p>
+      <div style="margin-top:14px">
+        <label style="font-size:.82rem;color:var(--text-dim);display:block;margin-bottom:6px">📎 Sube tu comprobante de pago</label>
+        <input type="file" id="jmp-comprobante-inp" accept="image/*,.pdf"
+          style="font-size:.82rem;color:var(--text-dim);width:100%"
+          onchange="previewJmpComprobante(this)">
+        <div id="jmp-comprobante-preview" style="margin-top:8px"></div>
+        <input type="hidden" id="jmp-comprobante-data">
+        <input type="hidden" id="jmp-comprobante-name">
+        <input type="hidden" id="jmp-comprobante-type">
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="document.getElementById('jmp-pay-root').remove()">Cerrar</button>
@@ -10107,13 +10182,38 @@ function showJumpingPayFlow(classId) {
 </div>`;
 }
 
+function previewJmpComprobante(inp) {
+  const file = inp.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('jmp-comprobante-data').value = e.target.result;
+    document.getElementById('jmp-comprobante-name').value = file.name;
+    document.getElementById('jmp-comprobante-type').value = file.type;
+    const prev = document.getElementById('jmp-comprobante-preview');
+    if (file.type.startsWith('image/')) {
+      prev.innerHTML = `<img src="${e.target.result}" style="max-width:100%;max-height:160px;border-radius:8px;border:1px solid var(--border)">`;
+    } else {
+      prev.innerHTML = `<div style="font-size:.82rem;color:var(--green)">📄 ${escH(file.name)} listo para enviar</div>`;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
 function solicitarConfirmJumping(classId) {
   const classes = DB.jumpingClasses();
   const c = classes.find(x=>x.id===classId);
   if (!c) return;
   const ins = (c.inscritos||[]).find(i=>i.userId===S.uid);
   if (!ins) return;
-  ins.pagoSolicitado=true; ins.fechaSolicitud=today();
+  ins.pagoSolicitado=true;
+  ins.fechaSolicitud=today();
+  const data = document.getElementById('jmp-comprobante-data')?.value;
+  if (data) {
+    ins.comprobante = data;
+    ins.comprobanteName = document.getElementById('jmp-comprobante-name')?.value || 'comprobante';
+    ins.comprobanteType = document.getElementById('jmp-comprobante-type')?.value || 'image/jpeg';
+  }
   DB.saveJumpingClasses(classes);
   toast('Notificado al admin — confirmarán tu pago pronto 🔔','ok');
   navigate('jumping');
