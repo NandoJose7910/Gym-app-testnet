@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EnerGym — Sistema Integral de Gestión</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0a;
+  --surface: #111;
+  --card: #161616;
+  --border: #232323;
+  --green: #00e676;
+  --gold: #f5a623;
+  --accent: #1db954;
+  --fg: #f0f0f0;
+  --muted: #888;
+  --red: #e53935;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;line-height:1.5;overflow-x:hidden}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,10,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px}
+.nav-logo{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:4px;color:#fff}.nav-logo span{color:var(--green)}
+.nav-links{display:flex;gap:24px}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:500;letter-spacing:.5px;transition:color .2s}
+.nav-links a:hover{color:var(--green)}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 24px 60px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(0,230,118,.07) 0%,transparent 70%)}
+.hero-eyebrow{font-size:11px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--green);margin-bottom:20px;border:1px solid rgba(0,230,118,.3);border-radius:20px;padding:4px 16px;display:inline-block}
+.hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(56px,10vw,120px);line-height:.9;letter-spacing:4px;margin-bottom:16px}
+.hero-title .accent{color:var(--green)}
+.hero-sub{font-size:clamp(15px,2vw,20px);color:var(--muted);max-width:600px;margin:0 auto 48px;font-weight:300}
+.hero-badges{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:56px}
+.badge{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 16px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.hero-cta{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.btn-primary{background:var(--green);color:#000;font-weight:700;padding:14px 32px;border-radius:8px;border:none;font-size:15px;cursor:pointer;text-decoration:none;letter-spacing:.5px;transition:transform .15s,box-shadow .15s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,230,118,.35)}
+.btn-outline{background:transparent;color:var(--fg);font-weight:600;padding:14px 32px;border-radius:8px;border:1px solid var(--border);font-size:15px;cursor:pointer;text-decoration:none;letter-spacing:.5px;transition:border-color .2s,color .2s}
+.btn-outline:hover{border-color:var(--green);color:var(--green)}
+
+/* SECTION */
+section{padding:80px 24px;max-width:1100px;margin:0 auto}
+.section-label{font-size:11px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--green);margin-bottom:12px}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(32px,5vw,56px);letter-spacing:2px;margin-bottom:16px}
+.section-desc{color:var(--muted);max-width:560px;margin-bottom:48px;font-size:15px}
+hr.divider{border:none;border-top:1px solid var(--border);margin:0}
+
+/* FEATURE GRID */
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.feature-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px;transition:border-color .2s,transform .2s}
+.feature-card:hover{border-color:rgba(0,230,118,.4);transform:translateY(-3px)}
+.feature-icon{font-size:32px;margin-bottom:16px}
+.feature-card h3{font-size:16px;font-weight:700;margin-bottom:8px;letter-spacing:.3px}
+.feature-card p{font-size:13px;color:var(--muted);line-height:1.6}
+.feature-tag{display:inline-block;margin-top:12px;font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--green);background:rgba(0,230,118,.1);border-radius:4px;padding:2px 8px}
+
+/* ROLES */
+.roles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.role-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px}
+.role-card.admin{border-top:3px solid var(--green)}
+.role-card.trainer{border-top:3px solid var(--gold)}
+.role-card.member{border-top:3px solid #64b5f6}
+.role-name{font-weight:700;font-size:17px;margin-bottom:4px}
+.role-desc{font-size:13px;color:var(--muted);margin-bottom:16px}
+.perk-list{list-style:none;display:flex;flex-direction:column;gap:7px}
+.perk-list li{font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.perk-list li::before{content:'✓';color:var(--green);font-weight:700;flex-shrink:0}
+
+/* TECH */
+.tech-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.tech-pill{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:6px 16px;font-size:13px;font-weight:500}
+
+/* STATS STRIP */
+.stats-strip{background:var(--card);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:48px 24px}
+.stats-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:32px;text-align:center}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:52px;color:var(--green);line-height:1}
+.stat-label{font-size:13px;color:var(--muted);margin-top:4px;font-weight:500}
+
+/* SCREENSHOT MOCK */
+.mock-phone{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center;font-size:12px;color:var(--muted)}
+.mock-screen{background:#1a1a1a;border-radius:8px;padding:12px;margin-bottom:8px}
+.mock-row{display:flex;justify-content:space-between;margin-bottom:6px;font-size:11px}
+.mock-bar{height:6px;background:var(--border);border-radius:3px;margin:4px 0;overflow:hidden}
+.mock-fill{height:100%;background:var(--green);border-radius:3px}
+
+/* FOOTER */
+footer{background:var(--surface);border-top:1px solid var(--border);text-align:center;padding:40px 24px;color:var(--muted);font-size:13px}
+footer strong{color:var(--fg)}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  nav{padding:0 16px}
+  .nav-links{display:none}
+  section{padding:60px 16px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">ENERGY<span>M</span></div>
+  <div class="nav-links">
+    <a href="#features">Funciones</a>
+    <a href="#roles">Roles</a>
+    <a href="#tech">Tecnología</a>
+    <a href="#modulos">Módulos</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">Sistema Integral de Gestión Deportiva</div>
+  <h1 class="hero-title">ENERGY<span class="accent">M</span><br>GYM PRO</h1>
+  <p class="hero-sub">Plataforma completa para administración de gimnasios: miembros, pagos, entrenamiento, nutrición, control de acceso y mucho más — todo en una sola app.</p>
+  <div class="hero-badges">
+    <div class="badge"><div class="dot"></div>3 Roles de Usuario</div>
+    <div class="badge"><div class="dot"></div>Sin internet requerido</div>
+    <div class="badge"><div class="dot"></div>Web App Instalable (PWA)</div>
+    <div class="badge"><div class="dot"></div>Control de acceso (torniquete)</div>
+    <div class="badge"><div class="dot"></div>Clases de Jumping</div>
+    <div class="badge"><div class="dot"></div>Cierre de caja diario</div>
+  </div>
+  <div class="hero-cta">
+    <a href="index.html" target="_blank" class="btn-primary">Abrir la App →</a>
+    <a href="#features" class="btn-outline">Ver funcionalidades</a>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- STATS -->
+<div class="stats-strip">
+  <div class="stats-inner">
+    <div>
+      <div class="stat-num">3</div>
+      <div class="stat-label">Roles de acceso (Admin · Entrenador · Miembro)</div>
+    </div>
+    <div>
+      <div class="stat-num">12+</div>
+      <div class="stat-label">Módulos funcionales</div>
+    </div>
+    <div>
+      <div class="stat-num">100%</div>
+      <div class="stat-label">Funciona offline (localStorage)</div>
+    </div>
+    <div>
+      <div class="stat-num">0$</div>
+      <div class="stat-label">Dependencias externas en producción</div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-label">Funcionalidades</div>
+  <h2 class="section-title">Todo lo que necesita<br>un gimnasio moderno</h2>
+  <p class="section-desc">Desde la gestión de membresías hasta el control de torniquete — una sola plataforma lo cubre todo.</p>
+
+  <div class="feature-grid">
+
+    <div class="feature-card">
+      <div class="feature-icon">👥</div>
+      <h3>Gestión de Miembros</h3>
+      <p>Alta, edición y baja de socios. Foto de perfil, datos de contacto, contacto de emergencia, membresía activa y fechas de vencimiento.</p>
+      <span class="feature-tag">Admin</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">💳</div>
+      <h3>Pagos y Membresías</h3>
+      <p>Registro de pagos con tipo (efectivo, Nequi, Daviplata, transferencia). Historial completo por miembro. Alertas de vencimiento próximo.</p>
+      <span class="feature-tag">Admin · Miembro</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">🔐</div>
+      <h3>Control de Acceso (Torniquete)</h3>
+      <p>Pantalla kiosk de pantalla completa. Ingreso por PIN de 4 dígitos. Verifica membresía activa en tiempo real. Simulador visual de torniquete.</p>
+      <span class="feature-tag">Admin</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">🤸</div>
+      <h3>Clases de Jumping</h3>
+      <p>Creación y gestión de clases semanales. Capacidad máxima configurable. Inscripción de miembros, registro de pagos con comprobante fotográfico.</p>
+      <span class="feature-tag">Admin · Miembro</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">🏋️</div>
+      <h3>Planes de Entrenamiento</h3>
+      <p>Entrenadores crean planes personalizados por miembro. Adjunta rutinas en imagen o PDF. El miembro las visualiza desde su panel.</p>
+      <span class="feature-tag">Entrenador · Miembro</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">🥗</div>
+      <h3>Planes de Nutrición</h3>
+      <p>Planes nutricionales adjuntos al perfil del miembro con imagen o PDF. Accesibles en cualquier momento desde la app.</p>
+      <span class="feature-tag">Entrenador · Miembro</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Cierre de Caja Diario</h3>
+      <p>Reporte del día: membresías cobradas, pagos de jumping, pagos pendientes con comprobante. Total general automático.</p>
+      <span class="feature-tag">Admin</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">📱</div>
+      <h3>Panel del Miembro</h3>
+      <p>Dashboard con estado de membresía, días restantes, próximo vencimiento. Acceso a rutinas, nutrición, historial de pagos y clases.</p>
+      <span class="feature-tag">Miembro</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">📋</div>
+      <h3>Panel del Entrenador</h3>
+      <p>Lista de clientes asignados. Crea y edita planes de entrenamiento y nutrición. Visualiza historial y progreso.</p>
+      <span class="feature-tag">Entrenador</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">📸</div>
+      <h3>Comprobantes de Pago</h3>
+      <p>Miembros suben foto o PDF del comprobante. Admin lo revisa y confirma el pago. Válido para membresías y clases de Jumping.</p>
+      <span class="feature-tag">Miembro · Admin</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">📖</div>
+      <h3>Glosario Deportivo</h3>
+      <p>Enciclopedia de términos de fitness, musculación y nutrición. Accesible con un botón flotante desde cualquier sección.</p>
+      <span class="feature-tag">Todos</span>
+    </div>
+
+    <div class="feature-card">
+      <div class="feature-icon">🔑</div>
+      <h3>PINs de Acceso Físico</h3>
+      <p>Cada miembro activo tiene un PIN único de 4 dígitos. El kiosk valida en tiempo real si la membresía está vigente.</p>
+      <span class="feature-tag">Admin · Miembro</span>
+    </div>
+
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ROLES -->
+<section id="roles">
+  <div class="section-label">Acceso por Rol</div>
+  <h2 class="section-title">Tres perfiles,<br>un solo sistema</h2>
+  <p class="section-desc">Cada usuario accede únicamente a lo que le corresponde. Control total desde el admin.</p>
+
+  <div class="roles-grid">
+    <div class="role-card admin">
+      <div class="role-name">🔐 Administrador</div>
+      <div class="role-desc">Control total del gimnasio</div>
+      <ul class="perk-list">
+        <li>Gestión completa de miembros</li>
+        <li>Registro y confirmación de pagos</li>
+        <li>Cierre de caja diario</li>
+        <li>Configuración de precios y planes</li>
+        <li>Gestión de clases de Jumping</li>
+        <li>Control de acceso (torniquete/kiosk)</li>
+        <li>Reportes y estadísticas</li>
+        <li>Asignar entrenadores a miembros</li>
+      </ul>
+    </div>
+
+    <div class="role-card trainer">
+      <div class="role-name">🏋️ Entrenador</div>
+      <div class="role-desc">Gestión de clientes y planes</div>
+      <ul class="perk-list">
+        <li>Ver lista de miembros asignados</li>
+        <li>Crear planes de entrenamiento</li>
+        <li>Adjuntar rutinas (imagen/PDF)</li>
+        <li>Crear planes de nutrición</li>
+        <li>Visualizar progreso de clientes</li>
+        <li>Acceso a gestión de Jumping</li>
+      </ul>
+    </div>
+
+    <div class="role-card member">
+      <div class="role-name">👤 Miembro</div>
+      <div class="role-desc">Acceso a su perfil y contenido</div>
+      <ul class="perk-list">
+        <li>Dashboard con estado de membresía</li>
+        <li>Historial de pagos</li>
+        <li>Subir comprobante de pago</li>
+        <li>Ver rutinas de entrenamiento</li>
+        <li>Ver plan de nutrición</li>
+        <li>Inscribirse a clases de Jumping</li>
+        <li>Pagar clase con comprobante</li>
+        <li>Glosario deportivo</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- MODULOS -->
+<section id="modulos">
+  <div class="section-label">Módulos del Sistema</div>
+  <h2 class="section-title">Arquitectura modular</h2>
+  <p class="section-desc">Cada función es un módulo independiente que se activa según el rol del usuario logueado.</p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">📊</div>
+      <strong>Dashboard</strong>
+      <div style="color:var(--muted);margin-top:4px">KPIs en tiempo real: miembros activos, ingresos del mes, vencimientos próximos</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">👥</div>
+      <strong>Miembros</strong>
+      <div style="color:var(--muted);margin-top:4px">CRUD completo, foto, contactos, membresía, PIN de acceso</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">💳</div>
+      <strong>Pagos</strong>
+      <div style="color:var(--muted);margin-top:4px">Registro, historial, tipos de pago, comprobantes, alertas de vencimiento</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">🤸</div>
+      <strong>Jumping</strong>
+      <div style="color:var(--muted);margin-top:4px">Clases semanales, reservas, comprobantes, integración con cierre de caja</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">🏋️</div>
+      <strong>Entrenamiento</strong>
+      <div style="color:var(--muted);margin-top:4px">Planes por miembro, adjuntos de imagen/PDF, seguimiento</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">🥗</div>
+      <strong>Nutrición</strong>
+      <div style="color:var(--muted);margin-top:4px">Planes nutricionales adjuntos al perfil, accesibles por el miembro</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">🔐</div>
+      <strong>Control de Acceso</strong>
+      <div style="color:var(--muted);margin-top:4px">Kiosk PIN, torniquete simulado, validación de membresía en tiempo real</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">📊</div>
+      <strong>Cierre de Caja</strong>
+      <div style="color:var(--muted);margin-top:4px">Reporte diario de membresías + jumping + comprobantes pendientes</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px">
+      <div style="font-size:20px;margin-bottom:8px">📖</div>
+      <strong>Glosario</strong>
+      <div style="color:var(--muted);margin-top:4px">Enciclopedia deportiva con términos de fitness, musculación y nutrición</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- TECH -->
+<section id="tech">
+  <div class="section-label">Tecnología</div>
+  <h2 class="section-title">Simple. Rápido.<br>Sin dependencias.</h2>
+  <p class="section-desc">Una sola página HTML con JavaScript puro. Sin servidor, sin base de datos externa, sin frameworks pesados — solo el navegador.</p>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:700px">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px">
+      <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:12px;letter-spacing:1px">FRONTEND</div>
+      <div class="tech-row">
+        <span class="tech-pill">HTML5</span>
+        <span class="tech-pill">CSS3</span>
+        <span class="tech-pill">JavaScript ES6</span>
+      </div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px">
+      <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:12px;letter-spacing:1px">DATOS</div>
+      <div class="tech-row">
+        <span class="tech-pill">localStorage</span>
+        <span class="tech-pill">Base64</span>
+        <span class="tech-pill">JSON</span>
+      </div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px">
+      <div style="font-size:13px;font-weight:700;color:#64b5f6;margin-bottom:12px;letter-spacing:1px">DESPLIEGUE</div>
+      <div class="tech-row">
+        <span class="tech-pill">GitHub Pages</span>
+        <span class="tech-pill">PWA</span>
+        <span class="tech-pill">Hosting propio</span>
+      </div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px">
+      <div style="font-size:13px;font-weight:700;color:#ce93d8;margin-bottom:12px;letter-spacing:1px">FUNCIONA EN</div>
+      <div class="tech-row">
+        <span class="tech-pill">Chrome</span>
+        <span class="tech-pill">Safari</span>
+        <span class="tech-pill">Firefox</span>
+        <span class="tech-pill">Android</span>
+        <span class="tech-pill">iPhone</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- FOOTER -->
+<footer>
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:6px;margin-bottom:8px">ENERGY<span style="color:var(--green)">M</span> GYM PRO</div>
+  <div>Sistema Integral de Gestión Deportiva &mdash; Versión 2025</div>
+  <div style="margin-top:8px;color:#555">Disciplina · Fuerza · Resultados</div>
+</footer>
+
+</body>
+</html>
